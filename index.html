@@ -51,7 +51,8 @@ svg{display:block}
 #stk span+span{color:#e5221b}
 
 /* 안내 문구 (화면 아래쪽, 크게) */
-#cue{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;
+#cueRow{display:flex;justify-content:center;padding:0 12px;height:62px;align-items:center}
+#cue{display:flex;align-items:center;gap:12px;
   padding:12px 20px 12px 12px;border-radius:999px;background:var(--glass);backdrop-filter:blur(18px) saturate(1.6);-webkit-backdrop-filter:blur(18px) saturate(1.6);
   font-weight:800;font-size:20px;white-space:nowrap;max-width:94%;transition:background .5s;box-shadow:0 8px 30px rgba(0,0,0,.25)}
 #cue .ic{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.16);display:grid;place-items:center;flex:none}
@@ -70,7 +71,7 @@ svg{display:block}
 #eR{right:2px;top:50%;margin-top:-48px}
 #eL{left:2px;top:50%;margin-top:-48px;transform:scaleX(-1)}
 #eU{top:64px;left:50%;margin-left:-48px;transform:rotate(-90deg)}
-#eD{bottom:92px;left:50%;margin-left:-48px;transform:rotate(90deg)}
+#eD{bottom:40px;left:50%;margin-left:-48px;transform:rotate(90deg)}
 
 /* 앞뒤 이동 안내: 큰 모서리 네 개가 천천히 벌어지거나 모임 */
 #zc{position:absolute;left:50%;top:50%;width:220px;height:220px;margin:-110px 0 0 -110px;opacity:0;transition:opacity .6s;pointer-events:none}
@@ -209,12 +210,12 @@ svg{display:block}
       <div id="hc"><i></i></div>
       <div id="rc"><svg viewBox="0 0 90 90" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"><path d="M20 55a28 28 0 1 1 10 14"/><path d="M14 44l6 12 12-6"/></svg></div>
       <div id="tg"><div class="band"></div><div class="dot"></div><span class="lu">위로</span><span class="ld">아래로</span></div>
-      <div id="cue"><div class="ic"></div><div class="tx"><div id="cueT">카메라 준비 중</div><small id="cueS"></small></div></div>
       <div id="cd"></div>
     </div>
   </main>
 
   <footer id="bottom">
+    <div id="cueRow"><div id="cue"><div class="ic"></div><div class="tx"><div id="cueT">카메라 준비 중</div><small id="cueS"></small></div></div></div>
     <div id="zoom"></div>
     <nav id="modes"></nav>
     <div id="row">
