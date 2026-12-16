@@ -6,24 +6,24 @@ const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/p
 // ───────── 구도 모드 ─────────
 // top/bottom: 화면 높이 대비 목표 위치(0=위, 1=아래), pitch: 카메라가 아래를 향하는 각도 범위(°, 음수=위를 향함)
 const MODES = [
-  { id:'sky',    name:'하늘 반',     h:'발목 높이', tip:'폰을 바닥 가까이 내리고 하늘을 넉넉히 담아요',        bot:'feet',  botLabel:'발끝', top:.36, bottom:.95, cx:.5,       pitch:[-32,-12], aspect:.30, horizon:.70 },
-  { id:'longleg',name:'롱다리 전신', h:'무릎 높이', tip:'폰을 무릎 높이로 내리고 위로 살짝 기울여요',           bot:'feet',  botLabel:'발끝', top:.08, bottom:.955,cx:.5,       pitch:[-18,-4],  aspect:.30 },
-  { id:'story',  name:'스토리 컷',   h:'허리 높이', tip:'딸을 한쪽 삼분할 선에 작게 두고 수평선을 맞춰요',       bot:'feet',  botLabel:'발끝', top:.30, bottom:.84, cx:'thirds', pitch:[-6,6],    aspect:.30, horizon:.62 },
-  { id:'back',   name:'뒷모습',      h:'가슴 높이', tip:'2배 줌으로 바다나 풍경을 보는 뒷모습을 담아요',          bot:'feet',  botLabel:'발끝', top:.22, bottom:.90, cx:'thirds', pitch:[-6,8],    aspect:.30, zoom:2 },
-  { id:'half',   name:'상반신',      h:'가슴 높이', tip:'눈을 위쪽 삼분할 선 근처에 두고 허리에서 잘라요',       bot:'hips',  botLabel:'허리', top:.10, bottom:.93, cx:.5,       pitch:[-2,12],   aspect:.75 },
-  { id:'close',  name:'클로즈업',    h:'눈높이 위', tip:'눈높이보다 살짝 위에서 내려다보듯 찍어요',               bot:'chest', botLabel:'가슴', top:.14, bottom:.92, cx:.5,       pitch:[2,16],    aspect:.95 },
+  { id:'sky',    name:'하늘 반',     h:'발목 높이', tip:'폰을 바닥 가까이 내리고 하늘을 넉넉히 담아요',        bot:'feet',  botLabel:'발끝', top:.36, bottom:.95, cx:.5,       pitch:[-32,-12], aspect:.30, horizon:.70, key:'하늘을 크게',   col:'#2f7bff' },
+  { id:'longleg',name:'롱다리 전신', h:'무릎 높이', tip:'폰을 무릎 높이로 내리고 위로 살짝 기울여요',           bot:'feet',  botLabel:'발끝', top:.08, bottom:.955,cx:.5,       pitch:[-18,-4],  aspect:.30, key:'발끝을 맨 아래', col:'#ff3b30' },
+  { id:'story',  name:'스토리 컷',   h:'허리 높이', tip:'딸을 한쪽 삼분할 선에 작게 두고 수평선을 맞춰요',       bot:'feet',  botLabel:'발끝', top:.30, bottom:.84, cx:'thirds', pitch:[-6,6],    aspect:.30, horizon:.62, key:'한쪽 + 수평선', col:'#ffd60a' },
+  { id:'back',   name:'뒷모습',      h:'가슴 높이', tip:'2배 줌으로 바다나 풍경을 보는 뒷모습을 담아요',          bot:'feet',  botLabel:'발끝', top:.22, bottom:.90, cx:'thirds', pitch:[-6,8],    aspect:.30, zoom:2, key:'2배 줌',      col:'#2f7bff' },
+  { id:'half',   name:'상반신',      h:'가슴 높이', tip:'눈을 위쪽 삼분할 선 근처에 두고 허리에서 잘라요',       bot:'hips',  botLabel:'허리', top:.10, bottom:.93, cx:.5,       pitch:[-2,12],   aspect:.75, key:'허리에서 자르기', col:'#ffd60a' },
+  { id:'close',  name:'클로즈업',    h:'눈높이 위', tip:'눈높이보다 살짝 위에서 내려다보듯 찍어요',               bot:'chest', botLabel:'가슴', top:.14, bottom:.92, cx:.5,       pitch:[2,16],    aspect:.95, key:'살짝 위에서',  col:'#ffd60a', dash:true },
 ];
 
 // ───────── DOM ─────────
 const $ = s => document.querySelector(s);
 const video = $('#video'), cv = $('#ov'), ctx = cv.getContext('2d');
 const vf = $('#vf'), wrap = $('#vfWrap');
-const cueEl = $('#cue'), cueT = $('#cueT'), cueS = $('#cueS'), cueIc = cueEl.querySelector('.ic'), chipsEl = $('#chips');
+const cueEl = $('#cue'), cueT = $('#cueT'), cueS = $('#cueS'), cueIc = cueEl.querySelector('.ic');
 const edges = { left:$('#eL'), right:$('#eR'), up:$('#eU'), down:$('#eD') };
 const zc = $('#zc'), hc = $('#hc'), rc = $('#rc'), tg = $('#tg'), tgDot = tg.querySelector('.dot'), tgBand = tg.querySelector('.band');
 const ring = $('#ring'), shutter = $('#shutter');
-const CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>';
-for (const e of Object.values(edges)) e.innerHTML = CHEV + CHEV + CHEV;
+const ARROW = '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 24h30M26 12l12 12-12 12"/></svg>';
+for (const e of Object.values(edges)) e.innerHTML = '<i>' + ARROW + '</i>';
 
 const ICONS = {
   person:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="6" r="3"/><path d="M12 9v7M8 21l4-5 4 5M7 12h10"/></svg>',
@@ -53,7 +53,7 @@ const S = {
   D: null, Dv: null,     // 화면에 그리는 가이드 박스와 속도(스프링)
   thirdsSide: 1/3,
   grav: null, motionSeen: false,
-  ev: null, okSince: 0, lastShot: 0, lastSpeak: 0, lastSpoken: '', cueKey: '',
+  ev: null, shown: null, shownK: null, pendK: null, pendSince: 0, scoreS: 0, Ts: null, arw: null, okSince: 0, lastShot: 0, lastSpeak: 0, lastSpoken: '', cueKey: '',
   shots: [], cur: -1, cw: 0, ch: 0, dpr: 1,
 };
 if (S.mode < 0) S.mode = 1;
@@ -87,7 +87,19 @@ function toFrame(lm, m) {
 
 // ───────── UI 구성 ─────────
 const modesEl = $('#modes');
-modesEl.innerHTML = MODES.map((m, i) => `<button data-i="${i}">${m.name}</button>`).join('');
+function diagram(m) {
+  const W = 44, H = 70, cx = (m.cx === 'thirds' ? 1 / 3 : m.cx) * W;
+  const zy = m.top * H, zh = (m.bottom - m.top) * H, zw = Math.max(10, Math.min(W * .86, zh * m.aspect * 1.25));
+  const zx = Math.max(1.5, Math.min(W - zw - 1.5, cx - zw / 2)), pc = zx + zw / 2;
+  const r = Math.max(2.4, Math.min(zw * .2, zh * .11));
+  const g = [W / 3, 2 * W / 3].map(x => `<path d="M${x} 0V${H}"/>`).join('') + [H / 3, 2 * H / 3].map(y => `<path d="M0 ${y}H${W}"/>`).join('');
+  const hz = m.horizon != null ? `<path d="M0 ${m.horizon * H}H${W}" stroke="#fff" stroke-width="1.4" stroke-dasharray="3 2"/>` : '';
+  return `<svg viewBox="0 0 ${W} ${H}"><rect x=".5" y=".5" width="${W - 1}" height="${H - 1}" rx="6" fill="rgba(255,255,255,.06)" stroke="rgba(255,255,255,.35)"/>`
+    + `<g stroke="rgba(255,255,255,.28)" stroke-width=".8">${g}</g>${hz}`
+    + `<rect x="${zx}" y="${zy}" width="${zw}" height="${zh}" rx="3" fill="${m.col}" fill-opacity=".38" stroke="${m.col}" stroke-width="1.6" ${m.dash ? 'stroke-dasharray="3 2"' : ''}/>`
+    + `<circle cx="${pc}" cy="${zy + r + 1.2}" r="${r}" fill="#fff"/><rect x="${pc - r * .85}" y="${zy + 2 * r + 2}" width="${r * 1.7}" height="${Math.max(2, zh - 2 * r - 3)}" rx="${r * .8}" fill="#fff"/></svg>`;
+}
+modesEl.innerHTML = MODES.map((m, i) => `<button class="mc" data-i="${i}">${diagram(m)}<b>${m.name}</b><small>${m.h}</small></button>`).join('');
 modesEl.addEventListener('click', e => { const b = e.target.closest('button'); if (b) setMode(+b.dataset.i); });
 let snapT, progScrollUntil = 0;
 modesEl.addEventListener('scroll', () => {
@@ -106,10 +118,12 @@ function setMode(i, fromScroll) {
   const m = MODES[i];
   modesEl.querySelectorAll('button').forEach((b, j) => b.classList.toggle('on', j === i));
   if (!fromScroll) progScrollUntil = performance.now() + 700, modesEl.children[i].scrollIntoView({ inline: 'center', behavior: 'smooth', block: 'nearest' });
-  $('#tipH').textContent = m.h; $('#tipT').textContent = m.tip;
-  S.D = null; S.okSince = 0; S.cueKey = '';
+  const stk = $('#stk'); stk.classList.add('hide');
+  setTimeout(() => { $('#stkA').textContent = m.name; $('#stkB').textContent = m.key; stk.classList.remove('hide'); }, 220);
+  S.D = null; S.Ts = null; S.arw = null; S.okSince = 0; S.cueKey = ''; S.shownK = null; S.pendK = null;
   if (m.zoom && S.zoomCaps && S.zoomCaps.max >= m.zoom) { setZoom(m.zoom); S.autoZoomed = true; toast(`${m.zoom}배 줌으로 바꿨어요`); }
   else if (S.autoZoomed) { setZoom(1); S.autoZoomed = false; }
+  markZoom();
   if (navigator.vibrate) navigator.vibrate(8);
 }
 
@@ -152,7 +166,13 @@ function buildZoom() {
   z.querySelectorAll('button').forEach(b => b.onclick = () => { S.autoZoomed = false; setZoom(+b.dataset.z); });
   markZoom();
 }
-function markZoom() { $('#zoom').querySelectorAll('button').forEach(b => b.classList.toggle('on', Math.abs(+b.dataset.z - S.zoom) < .05)); }
+function markZoom() {
+  const want = MODES[S.mode].zoom;
+  $('#zoom').querySelectorAll('button').forEach(b => {
+    b.classList.toggle('on', Math.abs(+b.dataset.z - S.zoom) < .05);
+    b.classList.toggle('hint', !!want && Math.abs(+b.dataset.z - want) < .05 && Math.abs(S.zoom - want) > .05); // 눌러야 할 줌 버튼에 빨간 원
+  });
+}
 async function setZoom(v) {
   if (!S.track || !S.zoomCaps) return;
   try { await S.track.applyConstraints({ advanced: [{ zoom: v }] }); S.zoom = v; markZoom(); } catch {}
@@ -298,7 +318,9 @@ function evaluate(m, B, T, att) {
     const r = att.roll;
     if (Math.abs(r) > 2.5) errs.push({ e: Math.abs(r) / 3 * .8, c: { k: r > 0 ? 'ccw' : 'cw', t: '수평을 맞춰요', s: r > 0 ? '왼쪽으로 살짝 돌려요' : '오른쪽으로 살짝 돌려요' } });
   }
-  const bad = errs.filter(x => x.e > 1).sort((a, b) => b.e - a.e);
+  const cur = S.shownK, lim = cur === 'ok' ? 1.35 : 1;
+  const w = x => x.e * (x.c.k === cur ? 1.4 : 1);
+  const bad = errs.filter(x => x.e > lim || (x.c.k === cur && x.e > .65)).sort((a, b) => w(b) - w(a));
   const total = errs.reduce((s, x) => s + Math.min(x.e, 4), 0) / Math.max(errs.length, 1);
   const score = Math.round(Math.max(0, Math.min(100, 100 - total * 18)));
   if (!bad.length) return { cue: { k: 'ok', t: '지금이에요! 찍으세요', s: '구도가 딱 맞아요' }, chips: [], score: Math.max(score, 90), ok: true };
@@ -311,21 +333,21 @@ function showCue(ev) {
   const key = c.k + c.t;
   if (key !== S.cueKey) {
     S.cueKey = key;
-    cueT.textContent = c.t; cueS.textContent = c.s || '';
+    cueEl.classList.add('fade');
+    clearTimeout(S.fadeT);
+    S.fadeT = setTimeout(() => { cueT.textContent = c.t; cueS.textContent = c.s || ''; cueEl.classList.remove('fade'); }, 200);
     const icon = { find: 'person', out: 'out', in: 'in', left: 'left', right: 'right', up: 'up', down: 'down', lower: 'phone', raise: 'phone', ccw: 'roll', cw: 'roll', ok: 'ok' }[c.k] || 'person';
     cueIc.innerHTML = ICONS[icon];
     cueEl.classList.toggle('ok', c.k === 'ok');
-    cueEl.classList.remove('pop'); void cueEl.offsetWidth; cueEl.classList.add('pop');
     for (const [k, el] of Object.entries(edges)) el.classList.toggle('show', c.k === k);
     zc.className = (c.k === 'out' || c.k === 'in') ? 'show ' + c.k : '';
     hc.className = c.k === 'lower' ? 'show down' : c.k === 'raise' ? 'show up' : '';
     rc.className = c.k === 'ccw' ? 'show ccw' : c.k === 'cw' ? 'show cw' : '';
     if (c.k === 'ok' && navigator.vibrate) navigator.vibrate([18, 40, 18]);
   }
-  const chipsHtml = ev.chips.map(t => `<span class="chip">${t}</span>`).join('');
-  if (chipsEl.innerHTML !== chipsHtml) chipsEl.innerHTML = chipsHtml;
-  ring.style.strokeDashoffset = String(232.5 * (1 - ev.score / 100));
-  ring.style.stroke = ev.ok ? '#3ddc84' : ev.score > 60 ? '#ffd60a' : '#fff';
+  S.scoreS += (ev.score - S.scoreS) * .06;
+  ring.style.strokeDashoffset = String(232.5 * (1 - S.scoreS / 100));
+  ring.style.stroke = ev.ok ? '#3ddc84' : S.scoreS > 60 ? '#ffd60a' : '#fff';
   shutter.classList.toggle('ok', ev.ok);
   // 음성
   if (S.voice) {
@@ -362,7 +384,7 @@ function draw(m, B, T, ev, att, t) {
   ctx.clearRect(0, 0, W, H);
   // 격자
   if (S.grid) {
-    ctx.strokeStyle = 'rgba(255,255,255,.28)'; ctx.lineWidth = 1 * d;
+    ctx.strokeStyle = 'rgba(255,255,255,.34)'; ctx.lineWidth = 1.3 * d;
     ctx.beginPath();
     for (const f of [1 / 3, 2 / 3]) { ctx.moveTo(W * f, 0); ctx.lineTo(W * f, H); ctx.moveTo(0, H * f); ctx.lineTo(W, H * f); }
     ctx.stroke();
@@ -383,84 +405,86 @@ function draw(m, B, T, ev, att, t) {
       ctx.shadowColor = 'rgba(0,0,0,.4)'; ctx.shadowBlur = 6 * d;
       ctx.beginPath(); ctx.moveTo(-W, 0); ctx.lineTo(W, 0); ctx.stroke();
       ctx.restore();
-      ctx.font = `600 ${11 * d}px Pretendard Variable, sans-serif`; ctx.fillStyle = 'rgba(255,255,255,.85)';
-      ctx.fillText('수평선', 10 * d, hy * H - 7 * d);
+      ctx.font = `700 ${13 * d}px Pretendard Variable, sans-serif`; ctx.fillStyle = 'rgba(255,255,255,.9)';
+      ctx.fillText('수평선', 10 * d, hy * H - 8 * d);
     }
     if (m.horizon != null) {
       ctx.fillStyle = 'rgba(61,220,132,.9)';
       for (const x of [0, W - 10 * d]) ctx.fillRect(x, m.horizon * H - 1.5 * d, 10 * d, 3 * d);
     }
   }
-  // 스켈레톤(희미하게)
-  if (S.rawLm) {
-    const L = S.rawLm;
-    ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 2 * d; ctx.lineCap = 'round';
-    ctx.beginPath();
-    for (const [a, b] of [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28]]) {
-      if (vis(L[a], .5) && vis(L[b], .5)) { ctx.moveTo(L[a].x * W, L[a].y * H); ctx.lineTo(L[b].x * W, L[b].y * H); }
-    }
-    ctx.stroke();
-  }
-  // 가이드 박스: 화면 전체에서 목표로 조여 들어오는 스프링 애니메이션
-  const tgt = [T.x, T.y, T.w, T.h];
+  // 가이드 박스: 목표를 부드럽게 따라가고(흔들림 억제), 출렁임 없이 천천히 조여 들어옴
+  if (!S.Ts) S.Ts = [T.x, T.y, T.w, T.h];
+  for (let i = 0; i < 4; i++) S.Ts[i] += ([T.x, T.y, T.w, T.h][i] - S.Ts[i]) * .06;
   if (!S.D) { S.D = [.03, .03, .94, .94]; S.Dv = [0, 0, 0, 0]; }
   const dt = Math.min(.05, (t - (S.lastT || t)) / 1000); S.lastT = t;
-  const k = 70, c = 2 * Math.sqrt(k) * .62;
-  for (let i = 0; i < 4; i++) { const a = k * (tgt[i] - S.D[i]) - c * S.Dv[i]; S.Dv[i] += a * dt; S.D[i] += S.Dv[i] * dt; }
+  const k = 24, c = 2 * Math.sqrt(k);
+  for (let i = 0; i < 4; i++) { const a = k * (S.Ts[i] - S.D[i]) - c * S.Dv[i]; S.Dv[i] += a * dt; S.D[i] += S.Dv[i] * dt; }
   const [gx, gy, gw, gh] = [S.D[0] * W, S.D[1] * H, S.D[2] * W, S.D[3] * H];
   const ok = ev.ok;
-  const col = ok ? '#3ddc84' : '#ffffff';
-  // 박스 바깥 어둡게
+  const col = ok ? '#3ddc84' : m.col;
+  const rad = 16 * d;
+  // 박스 바깥은 살짝 어둡게, 안쪽은 모드 색으로 채움(참고 가이드의 색 박스 방식)
   ctx.save();
-  ctx.fillStyle = ok ? 'rgba(0,0,0,.12)' : 'rgba(0,0,0,.26)';
+  ctx.fillStyle = 'rgba(0,0,0,.2)';
   ctx.beginPath(); ctx.rect(0, 0, W, H);
-  if (ctx.roundRect) ctx.roundRect(gx, gy, gw, gh, 18 * d); else ctx.rect(gx, gy, gw, gh);
+  if (ctx.roundRect) ctx.roundRect(gx, gy, gw, gh, rad); else ctx.rect(gx, gy, gw, gh);
   ctx.fill('evenodd');
+  ctx.globalAlpha = ok ? .2 : .22; ctx.fillStyle = col;
+  rr(gx, gy, gw, gh, rad); ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = col; ctx.lineWidth = 3 * d;
+  if (m.dash) ctx.setLineDash([12 * d, 9 * d]);
+  rr(gx, gy, gw, gh, rad); ctx.stroke();
   ctx.restore();
-  // 점선 테두리(흐르는 점선)
+  // 코너 브래킷(굵게)
+  const L0 = Math.min(gw, gh) * .22, r = rad;
   ctx.save();
-  ctx.setLineDash([6 * d, 8 * d]); ctx.lineDashOffset = -t / 40;
-  ctx.strokeStyle = ok ? 'rgba(61,220,132,.7)' : 'rgba(255,255,255,.45)'; ctx.lineWidth = 1.5 * d;
-  rr(gx, gy, gw, gh, 18 * d); ctx.stroke();
-  ctx.restore();
-  // 코너 브래킷
-  const L0 = Math.min(gw, gh) * .2, r = 18 * d;
-  ctx.save();
-  ctx.strokeStyle = col; ctx.lineWidth = (ok ? 5 : 4) * d; ctx.lineCap = 'round';
+  ctx.strokeStyle = ok ? '#3ddc84' : '#fff'; ctx.lineWidth = 7 * d; ctx.lineCap = 'round';
   ctx.shadowColor = ok ? 'rgba(61,220,132,.9)' : 'rgba(0,0,0,.45)'; ctx.shadowBlur = (ok ? 18 : 8) * d;
   const corner = (x, y, sx, sy) => { ctx.beginPath(); ctx.moveTo(x, y + sy * L0); ctx.lineTo(x, y + sy * r); ctx.arcTo(x, y, x + sx * r, y, r); ctx.lineTo(x + sx * L0, y); ctx.stroke(); };
   corner(gx, gy, 1, 1); corner(gx + gw, gy, -1, 1); corner(gx, gy + gh, 1, -1); corner(gx + gw, gy + gh, -1, -1);
   ctx.restore();
   // 목표 라벨
-  ctx.font = `700 ${11 * d}px Pretendard Variable, sans-serif`;
+  ctx.font = `800 ${13 * d}px Pretendard Variable, sans-serif`;
   const pill = (txt, x, y) => {
-    const tw = ctx.measureText(txt).width + 14 * d, ph = 20 * d;
-    ctx.fillStyle = ok ? 'rgba(30,160,90,.9)' : 'rgba(0,0,0,.55)'; rr(x - tw / 2, y - ph / 2, tw, ph, ph / 2); ctx.fill();
+    const tw = ctx.measureText(txt).width + 18 * d, ph = 26 * d;
+    ctx.fillStyle = ok ? 'rgba(30,160,90,.92)' : 'rgba(0,0,0,.6)'; rr(x - tw / 2, y - ph / 2, tw, ph, ph / 2); ctx.fill();
     ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, x, y + .5 * d);
     ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
   };
-  pill('머리 끝', gx + gw / 2, Math.max(12 * d, gy - 14 * d));
-  pill(m.botLabel, gx + gw / 2, Math.min(H - 12 * d, gy + gh + 14 * d));
-  // 현재 인물 위치 → 목표 위치 연결선
+  pill('머리 끝', gx + gw / 2, Math.max(15 * d, gy - 17 * d));
+  pill(m.botLabel, gx + gw / 2, Math.min(H - 15 * d, gy + gh + 17 * d));
+  // 지금 위치 → 목표 위치: 굵은 화살표 하나(끝점도 부드럽게 따라감)
   if (B && !ok) {
-    const px = B.cx * W, pt = B.top * H, pb = Math.min(B.bottom, 1.2) * H;
-    const tx = T.cx * W, tt = T.top * H, tb = T.bottom * H;
-    ctx.save();
-    ctx.strokeStyle = 'rgba(255,214,10,.95)'; ctx.fillStyle = '#ffd60a'; ctx.lineWidth = 2.5 * d;
-    ctx.setLineDash([4 * d, 6 * d]); ctx.lineDashOffset = -t / 25;
-    for (const [ax, ay, bx, by] of [[px, pt, tx, tt], [px, pb, tx, tb]]) {
-      if (Math.hypot(ax - bx, ay - by) > 14 * d) { ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke(); }
+    const from = [B.cx, (B.top + Math.min(B.bottom, 1.1)) / 2], to = [T.cx, (T.top + T.bottom) / 2];
+    if (!S.arw) S.arw = [...from, ...to];
+    const goal = [...from, ...to];
+    for (let i = 0; i < 4; i++) S.arw[i] += (goal[i] - S.arw[i]) * .08;
+    const ax = S.arw[0] * W, ay = S.arw[1] * H, bx = S.arw[2] * W, by = S.arw[3] * H;
+    const len = Math.hypot(bx - ax, by - ay);
+    if (len > 40 * d) {
+      const ang = Math.atan2(by - ay, bx - ax), hl = 22 * d;
+      const ex = bx - Math.cos(ang) * 6 * d, ey = by - Math.sin(ang) * 6 * d;
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, (len - 40 * d) / (60 * d)) * (.75 + .25 * Math.sin(t / 900));
+      ctx.strokeStyle = '#ffd60a'; ctx.fillStyle = '#ffd60a'; ctx.lineWidth = 7 * d; ctx.lineCap = 'round';
+      ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 8 * d;
+      ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(ex - Math.cos(ang) * hl * .6, ey - Math.sin(ang) * hl * .6); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(ex, ey);
+      ctx.lineTo(ex - Math.cos(ang - .5) * hl, ey - Math.sin(ang - .5) * hl);
+      ctx.lineTo(ex - Math.cos(ang + .5) * hl, ey - Math.sin(ang + .5) * hl);
+      ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.arc(ax, ay, 9 * d, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
     }
-    ctx.setLineDash([]);
-    for (const [ax, ay] of [[px, pt], [px, pb]]) { if (ay < H) { ctx.beginPath(); ctx.arc(ax, ay, 6 * d, 0, Math.PI * 2); ctx.fill(); } }
-    ctx.restore();
-  }
+  } else S.arw = null;
   // 얼굴 초점 박스
   if (S.P && S.P.faceBox) {
     const f = S.P.faceBox, s = f.s * H;
-    const pulse = 1 + Math.sin(t / 260) * .03;
+    const pulse = 1 + Math.sin(t / 700) * .02;
     ctx.save();
-    ctx.strokeStyle = ok ? '#3ddc84' : '#ffd60a'; ctx.lineWidth = 2 * d;
+    ctx.strokeStyle = ok ? '#3ddc84' : '#ffd60a'; ctx.lineWidth = 3 * d;
     rr(f.cx * W - s / 2 * pulse, f.cy * H - s / 2 * pulse, s * pulse, s * pulse, 10 * d); ctx.stroke();
     ctx.restore();
   }
@@ -495,11 +519,20 @@ function loop(t) {
   const att = S.motionSeen ? attitude() : null;
   const ev = S.landmarker ? evaluate(m, B, T, att) : { cue: { k: 'find', t: S.modelErr ? '구도 박스만 보고 찍어 주세요' : '인물 인식 준비 중', s: S.modelErr || '잠시만 기다려 주세요' }, chips: [], score: 0, ok: false };
   S.ev = ev;
-  draw(m, B, T, ev, att, t);
-  showCue(ev);
+  const k2 = ev.cue.k;
+  if (k2 === S.shownK || S.shownK == null) { S.shown = ev; S.shownK = k2; S.pendK = null; }
+  else {
+    if (S.pendK !== k2) { S.pendK = k2; S.pendSince = t; }
+    const need = k2 === 'ok' ? 350 : S.shownK === 'ok' ? 600 : S.shownK === 'find' ? 150 : 800;
+    if (t - S.pendSince > need) { S.shown = ev; S.shownK = k2; S.pendK = null; }
+    else S.shown = { ...S.shown, score: ev.score };
+  }
+  const shown = S.shown;
+  draw(m, B, T, shown, att, t);
+  showCue(shown);
   showGauge(m, att);
   // 자동 촬영
-  if (ev.ok) { if (!S.okSince) S.okSince = t; } else S.okSince = 0;
+  if (shown.ok) { if (!S.okSince) S.okSince = t; } else S.okSince = 0;
   if (S.auto && S.okSince && t - S.okSince > 650 && t - S.lastShot > 3000 && !sheetOpen()) {
     const cd = $('#cd'); cd.textContent = '딸깍'; cd.style.fontSize = '64px';
     cd.classList.remove('go'); void cd.offsetWidth; cd.classList.add('go');
@@ -585,4 +618,17 @@ $('#go').onclick = async () => {
   try { await screen.orientation?.lock?.('portrait'); } catch {}
 };
 syncTools(); layout();
+// 주소 끝에 #preview 를 붙이면 카메라 없이 화면 구성만 미리 볼 수 있음(확인용)
+if (location.hash === '#preview') {
+  $('#start').style.display = 'none'; layout(); setMode(S.mode); syncTools();
+  const fake = { top: .3, bottom: .78, cx: .62, w: .16, visible: true };
+  const pv = t => {
+    requestAnimationFrame(pv);
+    const m = MODES[S.mode], T = targetBox(m, fake), ev = evaluate(m, fake, T, null);
+    S.shown = ev; S.shownK = ev.cue.k;
+    vf.style.background = 'linear-gradient(#7fb6e8 0%,#cfe3f2 55%,#5b88a8 62%,#8a8478 100%)';
+    draw(m, fake, T, ev, null, t); showCue(ev);
+  };
+  requestAnimationFrame(pv);
+}
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
