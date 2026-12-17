@@ -159,7 +159,7 @@ $('#scenes').onclick = e => {
 function buildShots() {
   const sc = S.scene;
   $('#shotTitle').textContent = `${sc.name}에서 어떤 컷?`;
-  $('#shots').innerHTML = sc.shots.map(id => { const m = SHOTS[id]; return `<button class="card sh${m === S.shot ? ' on' : ''}" data-id="${id}">${shotCard(sc, m)}<span class="zb">${m.zoom}×</span><div class="lb"><b>${m.name}</b><small>폰은 ${m.h}<br>${m.key}</small></div></button>`; }).join('');
+  $('#shots').innerHTML = sc.shots.map(id => { const m = SHOTS[id]; return `<button class="card sh${m === S.shot ? ' on' : ''}" data-id="${id}">${shotCard(sc, m)}<span class="zb">${m.zoom}×</span><div class="lb" style="position:static;padding:8px 10px 10px;background:#1c1c22"><b>${m.name}</b><small>폰은 ${m.h}<br>${m.key}</small></div></button>`; }).join('');
 }
 $('#shots').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
