@@ -217,7 +217,7 @@ const S = {
   scene: SCENES.find(s => s.id === store.get('scene', 'park')) || SCENES[1],
   shot: SHOTS[store.get('shot2', 'longleg')] || SHOTS.longleg,
   zoomWant: store.get('zoomWant', null),
-  ar: store.get('ar', '9:16'), grid: store.get('grid', true), voice: store.get('voice', false), auto: store.get('auto', false),
+  ar: store.get('ar', '9:16'), grid: store.get('grid', true), voice: store.get('voice', false), auto: store.get('auto', false), mute: store.get('mute', true), vib: store.get('vib', true),
   facing: store.get('facing', 'environment'), stream: null, track: null, zoomCaps: null, zoom: 1,
   landmarker: null, lastDetect: 0, lastSeen: 0, P: null, screen: '',
   D: null, Dv: null, Bs: null, thirdsSide: 1 / 3, grav: null, motionSeen: false,
@@ -269,9 +269,23 @@ function buildSetup() {
   seg($('#segAr'), [['9:16', '9:16'], ['3:4', '3:4'], ['1:1', '1:1']], S.ar, v => { S.ar = v; store.set('ar', v); });
   seg($('#segCam'), [['environment', '후면'], ['user', '전면(셀카)']], S.facing, v => { S.facing = v; store.set('facing', v); });
   const opt = $('#segOpt');
-  opt.innerHTML = [['grid', '격자'], ['voice', '음성 안내'], ['auto', '자동 촬영']].map(([k, t]) => `<button data-k="${k}" class="${S[k] ? 'on' : ''}">${t}</button>`).join('');
-  opt.onclick = e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.k; S[k] = !S[k]; store.set(k, S[k]); b.classList.toggle('on', S[k]); };
+  if (S.mute && S.voice) { S.voice = false; store.set('voice', false); }
+  const draw = () => { opt.innerHTML = [['mute', '무음'], ['grid', '격자'], ['voice', '음성 안내'], ['vib', '진동'], ['auto', '자동 촬영']].map(([k, t]) => `<button data-k="${k}" class="${S[k] ? 'on' : ''}">${t}</button>`).join(''); };
+  draw();
+  opt.onclick = e => { const b = e.target.closest('button'); if (!b) return; toggleOpt(b.dataset.k); draw(); };
 }
+// 무음: 소리가 나는 것은 음성 안내뿐이라, 무음을 켜면 음성 안내를 끄고 반대로 음성 안내를 켜면 무음을 끕니다.
+function toggleOpt(k) {
+  S[k] = !S[k]; store.set(k, S[k]);
+  if (k === 'mute' && S.mute && S.voice) { S.voice = false; store.set('voice', false); }
+  if (k === 'voice' && S.voice && S.mute) { S.mute = false; store.set('mute', false); }
+  if (S.mute && 'speechSynthesis' in window) { try { speechSynthesis.cancel(); } catch {} }
+  markMute();
+}
+function markMute() { const m = $('#muteChip'); if (m) { m.textContent = S.mute ? '무음' : '소리'; m.classList.toggle('off', !S.mute); } }
+const buzz = p => { if (S.vib && navigator.vibrate) navigator.vibrate(p); };
+$('#muteChip').onclick = () => toggleOpt('mute');
+markMute();
 $('#setBack').onclick = () => { buildShots(); go('sShot'); };
 const status = t => { $('#status').textContent = t; };
 $('#startBtn').onclick = async () => {
@@ -527,7 +541,7 @@ function showCue(ev) {
       for (const [k, el] of Object.entries(edges)) el.classList.toggle('show', c.k === k);
       hc.className = c.k === 'lower' ? 'show down' : c.k === 'raise' ? 'show up' : '';
       rc.className = c.k === 'ccw' ? 'show ccw' : c.k === 'cw' ? 'show cw' : '';
-      if (c.k === 'ok' && navigator.vibrate) navigator.vibrate([18, 40, 18]);
+      if (c.k === 'ok') buzz([18, 40, 18]);
     } else { cueT.textContent = c.t; cueS.textContent = c.s || ''; }
   }
   if (c.st !== S.lastSt) { S.lastSt = c.st; stageEls.forEach(el => { const n = +el.dataset.s; el.className = c.st > n ? 'done' : c.st === n ? 'now' : ''; }); }
@@ -535,13 +549,13 @@ function showCue(ev) {
   ring.style.strokeDashoffset = String(RING * (1 - S.scoreS / 100));
   ring.style.stroke = ev.ok ? '#3ddc84' : S.scoreS > 60 ? '#ffd60a' : '#fff';
   shutter.classList.toggle('ok', ev.ok);
-  if (S.voice) {
+  if (S.voice && !S.mute) {
     const say = c.k === 'ok' ? '좋아요, 지금 찍으세요' : c.t;
     if (say !== S.lastSpoken && performance.now() - S.lastSpeak > 2200) speak(say);
   }
 }
 function speak(t) {
-  if (!('speechSynthesis' in window)) return;
+  if (S.mute || !('speechSynthesis' in window)) return;
   try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'ko-KR'; u.rate = 1.1; speechSynthesis.speak(u); S.lastSpoken = t; S.lastSpeak = performance.now(); } catch {}
 }
 function showGauge(m, att, st) {
@@ -680,7 +694,7 @@ function capture() {
   g.drawImage(video, sx, sy, sw, sh, 0, 0, c.width, c.height);
   const score = S.ev ? S.ev.score : 0, mode = `${S.scene.name} · ${S.shot.name}`;
   $('#flash').classList.remove('go'); void $('#flash').offsetWidth; $('#flash').classList.add('go');
-  if (navigator.vibrate) navigator.vibrate(30);
+  buzz(30);
   c.toBlob(blob => {
     if (!blob) return;
     const url = URL.createObjectURL(blob);

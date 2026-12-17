@@ -77,6 +77,7 @@ svg{display:block}
 @keyframes flash{0%{opacity:.85}100%{opacity:0}}
 #tops{position:absolute;left:10px;right:10px;top:8px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;z-index:2}
 .chip{background:rgba(0,0,0,.5);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-radius:14px;padding:7px 12px;font-weight:800;font-size:15px;text-align:left}
+.chip.off{color:#ffd60a}
 .chip small{display:block;color:#ff6b62;font-size:12.5px;font-weight:800;margin-top:1px}
 #tops .r{display:flex;gap:6px}
 #zoomChip{min-width:58px;text-align:center}
@@ -223,7 +224,7 @@ svg{display:block}
       <div id="cd"></div>
       <div id="tops">
         <button class="chip" id="shotChip">‹ <span id="chipA"></span><small id="chipB"></small></button>
-        <div class="r"><button class="chip" id="zoomChip">1×</button><button class="chip" id="setChip" aria-label="카메라 설정">설정</button></div>
+        <div class="r"><button class="chip" id="muteChip" aria-label="무음 켜고 끄기">무음</button><button class="chip" id="zoomChip">1×</button><button class="chip" id="setChip" aria-label="카메라 설정">설정</button></div>
       </div>
     </div>
   </main>
@@ -258,6 +259,6 @@ svg{display:block}
 <div id="toast"></div>
 <div id="rotate">폰을 세로로 들어 주세요.<br>세로 화면에서 앵글 가이드가 동작해요.</div>
 
-<script type="module" src="app.js?v=8"></script>
+<script type="module" src="app.js?v=9"></script>
 </body>
 </html>
