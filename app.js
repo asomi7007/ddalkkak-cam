@@ -795,7 +795,14 @@ function loop(t) {
     if (S.P && t - S.lastSeen > 700) { S.P = null; S.lostLong = true; S.distSteps = null; }
     B = S.P ? bodyBox(S.P, m) : null;
   }
-  if (A.on) { autoTick(t, B); if (S.shot !== m) return; }
+  if (A.on) {
+    autoTick(t, B); if (S.shot !== m) return;
+    if (!A.cur) {   // 컷을 고르기 전에는 가이드 없이 장면만 봄
+      ctx.clearRect(0, 0, cv.width, cv.height); S.okSince = 0;
+      showCue({ cue: { k: 'find', st: 0, t: '장면 보는 중', s: '딸과 배경이 함께 보이게 비춰 주세요' }, score: 0 });
+      return;
+    }
+  }
   const T = targetBox(m, B);
   const att = SIM ? { down: S.sim.pitch, roll: S.sim.roll } : S.motionSeen ? attitude() : null;
   const ev = (S.landmarker || S.preview || SIM) ? evaluate(m, B, T, att)
@@ -886,6 +893,8 @@ $('#bShare').onclick = async () => {
 const simcv = $('#simcv'), sctx = simcv.getContext('2d');
 const DEG = Math.PI / 180, SIM_W = 900, SIM_H = 1200;
 const SIM_LIM = { d: [.5, 16], h: [.15, 2.1], pitch: [-45, 45], yaw: [-35, 35], roll: [-20, 20] };
+// 자동 모드 시작 자리: 1배로 조금 떨어져서 딸과 배경이 함께 보이게
+const simAutoHome = () => ({ d: 4.5, x: .3, h: 1.3, pitch: 3, yaw: 0, roll: 3 });
 function simInit() {
   const T = targetOf(S.shot, 1 / 3);
   const frac = T.s * (UNIT.feet - HEAD_Y);                       // 목표 실루엣의 전신 키(화면 높이 비율)
@@ -953,14 +962,15 @@ function simDraw() {
   if (A.on && A.simScene) {   // 자동: 샘플 장면과 앱이 본 장면 순위
     const top = Object.entries(A.sc).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([id, v]) => `${SCENES.find(z => z.id === id).name} ${Math.round(v * 100)}`).join(', ');
     $('#simRead').textContent += `\n샘플 장면: ${A.simScene.name} · 앱이 본 장면: ${top || '보는 중'}${A.cls ? '' : A.clsErr ? ' (색만)' : ' (모델 받는 중)'}`;
+    if (DBG && A.feat) $('#simRead').textContent += '\n' + Object.entries(A.feat).map(([k, v]) => k + ' ' + Math.round(v * 100)).join(' ') + '\n' + (A.cats || []).slice(0, 4).map(c => c.categoryName + ' ' + Math.round(c.score * 100)).join(', ');
   }
 }
 function simStart() {
-  S.zoom = S.zoomWant ?? S.shot.zoom; markZoom();
+  S.zoom = S.autoMode ? 1 : S.zoomWant ?? S.shot.zoom; markZoom();
   if (S.autoMode && !A.simScene) A.simScene = SCENES[Math.floor(Math.random() * SCENES.length)];
   const key = S.autoMode ? 'auto/' + A.simScene.id + '/' + S.phone : S.scene.id + '/' + S.shot.id + '/' + S.phone;
   if (!S.sim || S.simKey !== key) {
-    S.simKey = key; S.sim = simInit(); S.sim.bg = simBg(S.autoMode ? A.simScene : S.scene); S.simHome = { ...S.sim };
+    S.simKey = key; S.sim = S.autoMode ? simAutoHome() : simInit(); S.sim.bg = simBg(S.autoMode ? A.simScene : S.scene); S.simHome = { ...S.sim };
     toast(S.autoMode ? '아래 버튼으로 아빠 폰을 움직이고, 화면을 좌우로 밀면 다른 컷이 나와요' : '아래 버튼이나 화면 끌기로 아빠 폰을 움직여 보세요');
   }
 }
@@ -976,8 +986,9 @@ function simAct(a) {
   if (a === 'reset') { S.sim = { ...S.simHome }; resetGuide(); return; }
   if (a === 'scene') {   // 자동 모드 연습용: 샘플 장면 바꾸기
     const i = SCENES.indexOf(A.simScene);
-    A.simScene = SCENES[(i + 1) % SCENES.length]; S.sim.bg = simBg(A.simScene); S.simKey = 'auto/' + A.simScene.id + '/' + S.phone;
-    A.touched = false; A.cur = null; A.last = 0; A.sc = {};
+    A.simScene = SCENES[(i + 1) % SCENES.length];
+    S.sim = { ...simAutoHome(), bg: simBg(A.simScene) }; S.simHome = { ...S.sim }; S.simKey = 'auto/' + A.simScene.id + '/' + S.phone;
+    autoRelook();
     toast(`샘플 장면: ${A.simScene.name}`); return;
   }
   SIM_ACT[a]?.(S.sim);
@@ -1028,7 +1039,8 @@ const LABEL_SCENE = {
   airport: ['airliner', 'wing', 'airship', 'warplane'],
   tree: ['acorn', 'buckeye'],
 };
-const A = { on: false, cls: null, clsLoading: false, last: 0, sc: {}, list: [], cur: null, touched: false, why: '', want: null, wantN: 0, simScene: null };
+const DBG = /dbg/.test(location.search);
+const A = { n: 0, on: false, cls: null, clsLoading: false, last: 0, sc: {}, list: [], cur: null, touched: false, why: '', want: null, wantN: 0, simScene: null };
 const acv = document.createElement('canvas'); acv.width = 168; acv.height = 224;
 const actx = acv.getContext('2d', { willReadFrequently: true });
 async function loadClassifier() {
@@ -1120,7 +1132,7 @@ function rankShots() {
   return [...out.values()].sort((a, b) => b.score - a.score).slice(0, 10);
 }
 function autoTick(t, B) {
-  if (!A.on || t - A.last < 1100) return;
+  if (!A.on || t - A.last < (A.cur ? 1100 : 600)) return;
   A.last = t;
   if (!A.cls && !A.clsErr) loadClassifier();
   let cats = null;
@@ -1129,13 +1141,14 @@ function autoTick(t, B) {
     const f = colorFeat(d);
     if (A.cls) { try { cats = A.cls.classify(acv).classifications[0].categories; } catch {} }
     const now = sceneScores(f, cats);
-    for (const k of Object.keys(now)) A.sc[k] = A.sc[k] == null ? now[k] : A.sc[k] * .55 + now[k] * .45;
-    A.feat = f; A.cats = cats;
+    const w = A.cur ? .15 : .45;   // 컷을 고른 뒤에는 배율이 바뀌어 배경이 덜 보이므로 장면 판단을 천천히 바꿈
+    for (const k of Object.keys(now)) A.sc[k] = A.sc[k] == null ? now[k] : A.sc[k] * (1 - w) + now[k] * w;
+    A.feat = f; A.cats = cats; A.n++;
   } catch (e) { return; }
   A.list = rankShots();
   if (!A.list.length) return;
   const best = A.list[0];
-  if (!A.cur) { applyAuto(best, 'first'); return; }
+  if (!A.cur) { if (A.n >= 3 && (A.cls || A.clsErr || A.n >= 8)) applyAuto(best, 'first'); return; }
   // 아빠가 맞추기 시작했거나 직접 넘긴 뒤에는 바꾸지 않음. 그 전에는 2번 연속 1등이 바뀌면 바꿈
   const busy = A.touched || (S.ev && S.ev.cue && S.ev.cue.st >= 1 && S.ev.cue.k !== 'find');
   if (busy || best.m === A.cur.m) { A.want = null; A.wantN = 0; markAuto(); return; }
@@ -1166,8 +1179,14 @@ function swipeAuto(dir) {
   i = ((i < 0 ? 0 : i) + dir + A.list.length) % A.list.length;
   A.touched = true; applyAuto(A.list[i], 'swipe');
 }
+// 처음부터 다시 보기: 1배로 돌아가 장면을 새로 봄
+function autoRelook() {
+  A.cur = null; A.list = []; A.sc = {}; A.touched = false; A.last = 0; A.n = 0; A.want = null; A.wantN = 0;
+  if (SIM) { S.zoom = 1; markZoom(); } else { S.zoomWant = 1; if (S.screen === 'shoot') applyWantedZoom(); }
+  if ($('#abName')) { $('#abName').textContent = '장면 보는 중'; $('#abSub').textContent = '딸과 배경을 함께 비춰 주세요'; }
+}
 function autoStart() {
-  A.on = true; A.cur = null; A.list = []; A.sc = {}; A.touched = false; A.last = 0;
+  A.on = true; autoRelook();
   document.body.classList.add('auto');
   $('#chipA').textContent = '자동 · 장면 보는 중'; $('#chipB').textContent = '딸과 배경을 함께 비춰 주세요';
   loadClassifier();
@@ -1175,7 +1194,7 @@ function autoStart() {
 function autoStop() { A.on = false; document.body.classList.remove('auto'); }
 $('#abPrev').onclick = e => { e.stopPropagation(); swipeAuto(-1); };
 $('#abNext').onclick = e => { e.stopPropagation(); swipeAuto(1); };
-$('#abMid').onclick = e => { e.stopPropagation(); if (!A.on) return; A.touched = false; A.cur = null; A.last = 0; toast('지금 장면으로 다시 골라요'); };
+$('#abMid').onclick = e => { e.stopPropagation(); if (!A.on) return; autoRelook(); $('#chipA').textContent = '자동 · 장면 보는 중'; $('#chipB').textContent = '딸과 배경을 함께 비춰 주세요'; toast('1배로 돌아가 지금 장면을 다시 봐요'); };
 // 뷰파인더를 좌우로 빠르게 밀면 다음·이전 컷
 {
   let sw = null;
