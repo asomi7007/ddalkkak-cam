@@ -1166,15 +1166,16 @@ function autoTick(t, B) {
     for (const k of Object.keys(now)) A.sc[k] = A.sc[k] == null ? now[k] : A.sc[k] * (1 - w) + now[k] * w;
     A.cats = cats; A.n++;
   } catch (e) { return; }
-  A.list = rankShots();
-  if (!A.list.length) return;
-  const best = A.list[0];
-  if (!A.cur) { if (A.n >= 3 && Object.keys(PROTO).length === SCENES.length && (A.cls || A.clsErr || A.n >= 8)) applyAuto(best, 'first'); return; }
+  // 컷 목록은 고른 순간에 고정해 둠. 배율이 바뀌면 순위가 흔들려 좌우로 넘길 때 순서가 뒤섞이기 때문
+  const fresh = rankShots();
+  if (!fresh.length) return;
+  const best = fresh[0];
+  if (!A.cur) { A.list = fresh; if (A.n >= 3 && Object.keys(PROTO).length === SCENES.length && (A.cls || A.clsErr || A.n >= 8)) applyAuto(best, 'first'); return; }
   // 아빠가 맞추기 시작했거나 직접 넘긴 뒤에는 바꾸지 않음. 그 전에는 2번 연속 1등이 바뀌면 바꿈
   const busy = A.touched || (S.ev && S.ev.cue && S.ev.cue.st >= 1 && S.ev.cue.k !== 'find');
   if (busy || best.m === A.cur.m) { A.want = null; A.wantN = 0; markAuto(); return; }
   if (A.want === best.m) A.wantN++; else { A.want = best.m; A.wantN = 1; }
-  if (A.wantN >= 2) applyAuto(best, 'auto'); else markAuto();
+  if (A.wantN >= 2) { A.list = fresh; applyAuto(best, 'auto'); } else markAuto();
 }
 function applyAuto(e, how) {
   A.cur = e; A.want = null; A.wantN = 0;
