@@ -37,6 +37,23 @@ const SHOTS = {
   night:   { ...HALF, name: '밤 반신', key: '야간 모드 끄고 플래시', pose: '가로등 불빛 쪽을 바라봐요' },
   sit:     { name: '앉은 컷', sil: 'sit', bot: 'chest', h: '이마 높이', zoom: 1.5, top: .30, bottom: .93, cx: 'thirds', pitch: [2, 16], key: '머리 위 한 칸 비우기', pose: '테이블에 팔을 올리고 컵을 잡아요' },
   close:   { name: '클로즈업', sil: 'chest', bot: 'chest', h: '눈보다 조금 위', zoom: 2, top: .14, bottom: .95, cx: .5, pitch: [2, 16], key: '살짝 위에서', pose: '아래를 보다가 눈만 들어 카메라를 봐요' },
+  // 인스타 일본 감성 앵글(지하철·자판기·편의점·건널목·소품 가게·거리)
+  pillar:   { name: '기둥 기대기', sil: 'hips', bot: 'hips', h: '가슴 높이', zoom: 1, top: .14, bottom: .97, cx: 'thirds', pitch: [-4, 8], key: '승강장 길게 + 한쪽', pose: '기둥에 어깨를 기대고 폰을 가볍게 들어요' },
+  train:    { name: '열차 옆모습', sil: 'hips', bot: 'hips', h: '가슴 높이', zoom: 1, top: .30, bottom: .98, cx: .56, pitch: [-4, 8], key: '열차 들어올 때 찰칵', pose: '열차 쪽을 보며 옆으로 서서 음료를 들어요' },
+  payphone: { name: '공중전화', sil: 'hips', bot: 'hips', h: '가슴 높이', zoom: 1, top: .12, bottom: .97, cx: .45, pitch: [-4, 8], key: '수화기 들고 빈티지하게', pose: '수화기를 귀에 대고 전화기에 팔을 올려요' },
+  lookback: { name: '쳐다보기', sil: 'chest', bot: 'chest', h: '눈높이', zoom: 1, top: .16, bottom: .97, cx: .42, pitch: [-2, 10], key: '부른 순간 돌아보기', pose: '걷다가 이름을 부르면 고개만 돌려요' },
+  vendback: { name: '고르는 뒷모습', sil: 'feet', bot: 'feet', h: '가슴 높이', zoom: 1, top: .28, bottom: .93, cx: .5, pitch: [-6, 8], key: '자판기를 가운데에', pose: '자판기를 보며 음료를 고르는 척 손을 뻗어요' },
+  vendreach:{ name: '손 뻗기 옆모습', sil: 'hips', bot: 'hips', h: '가슴 높이', zoom: 1.2, top: .32, bottom: .98, cx: 'thirds', pitch: [-4, 8], key: '버튼 누르는 손이 보이게', pose: '몸을 옆으로 두고 버튼을 손가락으로 눌러요' },
+  venddrink:{ name: '마시는 척', sil: 'hips', bot: 'hips', h: '눈높이', zoom: 1, top: .26, bottom: .98, cx: 'thirds', pitch: [-4, 8], key: '자판기 불빛을 배경으로', pose: '뽑은 음료를 마시는 척 입에 대요' },
+  vendfull: { name: '코디 전신', sil: 'feet', bot: 'feet', h: '허리 높이', zoom: 1, top: .30, bottom: .93, cx: 'thirds', pitch: [-6, 6], key: '자판기 옆 전신 코디', pose: '자판기 옆에 서서 길 쪽을 바라봐요' },
+  aisle:    { name: '진열대 옆모습', sil: 'hips', bot: 'hips', h: '가슴 높이', zoom: 1, top: .22, bottom: .98, cx: .38, pitch: [-4, 8], key: '통로를 길게', pose: '진열대를 보며 손으로 입을 살짝 가려요' },
+  bigfood:  { name: '음식 크게 사람 작게', sil: 'feet', bot: 'feet', h: '무릎 높이', zoom: 1, top: .36, bottom: .86, cx: 'thirds', pitch: [-12, 2], key: '과자는 폰 바로 앞에', pose: '큰 과자나 빵을 껴안듯 잡고 놀란 표정을 지어요', fg: '<rect x="56" y="50" width="30" height="52" rx="5" fill="#f6e7a8" stroke="#fff" stroke-width="1.2"/><rect x="56" y="58" width="30" height="10" fill="#7cc36b" opacity=".85"/><text x="71" y="84" font-size="7" font-weight="900" text-anchor="middle" fill="#c0392b">SNACK</text>' },
+  fridge:   { name: '냉장고 문 전신', sil: 'feet', bot: 'feet', h: '허리 높이', zoom: 1, top: .16, bottom: .95, cx: .55, pitch: [-6, 6], key: '냉장고 문을 열고', pose: '냉장고 문을 잡고 음료를 들어 올려요' },
+  umbrella: { name: '건널목 우산', sil: 'hips', bot: 'hips', h: '허리 높이', zoom: 1, top: .42, bottom: .98, cx: 'thirds', pitch: [-16, -3], key: '위에 신호등·하늘 크게', pose: '투명 우산을 쓰고 옆을 바라봐요' },
+  crossfull:{ name: '철길 전신', sil: 'feet', bot: 'feet', h: '가슴 높이', zoom: 1.2, top: .34, bottom: .92, cx: 'thirds', pitch: [-6, 8], key: '철길과 차단기를 함께', pose: '차단기 옆에서 철길 쪽을 보며 서요' },
+  browse:   { name: '구경샷', sil: 'hips', bot: 'hips', h: '눈보다 조금 위', zoom: 1, top: .06, bottom: .98, cx: 'thirds', pitch: [2, 16], key: '물건 보며 고개 숙이기', pose: '물건을 손에 들고 내려다보며 손끝을 입에 대요' },
+  algi:     { name: '돌아보는 알지샷', sil: 'hips', bot: 'hips', h: '가슴 높이', zoom: 1, top: .40, bottom: .98, cx: .38, pitch: [-12, 0], key: '위쪽은 건물과 하늘', pose: '걸어가다 어깨 너머로 돌아보며 웃어요' },
+  snack:    { name: '간식 들고 정면', sil: 'hips', bot: 'hips', h: '가슴 높이', zoom: 1, top: .38, bottom: .98, cx: .48, pitch: [-10, 2], key: '길과 건물을 배경으로', pose: '간식을 입에 대고 카메라를 봐요' },
 };
 for (const [id, s] of Object.entries(SHOTS)) s.id = id;
 
@@ -53,7 +70,7 @@ const SCENES = [
      <rect width="90" height="70" fill="url(#${g})"/><rect y="62" width="90" height="58" fill="#6fae5f"/><path d="M40 62h10l26 58H14z" fill="#e2d2a6"/>
      <g fill="#6b4a2e"><rect x="9" y="50" width="3" height="16"/><rect x="77" y="48" width="3" height="18"/><rect x="28" y="52" width="2" height="12"/></g>
      <g fill="#3f8a4a"><circle cx="10" cy="42" r="13"/><circle cx="26" cy="44" r="9"/><circle cx="78" cy="38" r="14"/><circle cx="88" cy="52" r="9"/><circle cx="62" cy="50" r="7"/></g>`); } },
-  { id: 'street', name: '거리·골목', sub: '건물·길', shots: ['alley', 'longleg', 'half'], bg: () =>
+  { id: 'street', name: '거리·골목', sub: '건물·길', shots: ['algi', 'snack', 'alley', 'longleg'], bg: () =>
     `<rect width="90" height="120" fill="#f3d6bd"/><path d="M0 0h28l12 66H0z" fill="#8f817a"/><path d="M90 0H62L50 66h40z" fill="#a39189"/>
      <g fill="#e9dccd" opacity=".8"><rect x="4" y="10" width="7" height="9"/><rect x="15" y="10" width="7" height="9"/><rect x="4" y="28" width="7" height="9"/><rect x="15" y="28" width="7" height="9"/><rect x="68" y="10" width="7" height="9"/><rect x="79" y="10" width="7" height="9"/><rect x="68" y="28" width="7" height="9"/><rect x="79" y="28" width="7" height="9"/></g>
      <path d="M40 66h10l40 54H0z" fill="#6c6461"/><path d="M45 72v5M45 84v8M45 100v14" stroke="#f5e6a8" stroke-width="1.4"/>
@@ -73,7 +90,37 @@ const SCENES = [
      <g fill="#ffd77a"><rect x="4" y="28" width="4" height="4"/><rect x="14" y="36" width="4" height="4"/><rect x="68" y="20" width="4" height="4"/><rect x="80" y="32" width="4" height="4"/><rect x="34" y="50" width="4" height="4"/><rect x="72" y="50" width="4" height="4"/></g>
      <g opacity=".4"><circle cx="20" cy="70" r="6" fill="#ff8fb1"/><circle cx="70" cy="66" r="7" fill="#ffd77a"/><circle cx="50" cy="30" r="4" fill="#8fd3ff"/><circle cx="82" cy="80" r="5" fill="#ffb36b"/></g>
      <rect y="96" width="90" height="24" fill="#0a0e22"/>` },
+  { id: 'subway', name: '지하철', sub: '승강장·공중전화', shots: ['pillar', 'train', 'payphone', 'lookback'],
+    bg: () => `<rect width="90" height="120" fill="#cfd3d6"/><rect width="90" height="14" fill="#7d8389"/><rect x="0" y="14" width="90" height="4" fill="#f2c94c"/>
+      <rect x="0" y="26" width="58" height="62" fill="#b9bfc4"/><rect x="0" y="40" width="58" height="4" fill="#d9583b"/><rect x="6" y="48" width="20" height="16" rx="2" fill="#f4e6a6"/><rect x="32" y="48" width="20" height="16" rx="2" fill="#f4e6a6"/>
+      <rect x="64" y="18" width="10" height="80" fill="#4a4f55"/><rect y="88" width="90" height="32" fill="#a9adb1"/><path d="M0 92h90" stroke="#f2c94c" stroke-width="5"/>
+      <g stroke="#8e9398" stroke-width=".6"><path d="M0 104h90M0 114h90"/></g>` },
+  { id: 'vending', name: '자판기', sub: '음료 고르기·코디', shots: ['vendback', 'vendreach', 'venddrink', 'vendfull'],
+    bg: () => `<rect width="90" height="120" fill="#e8e3dc"/><g fill="#d8d2ca"><rect y="20" width="90" height="1"/><rect y="40" width="90" height="1"/><rect y="60" width="90" height="1"/></g>
+      <rect x="20" y="14" width="44" height="78" rx="3" fill="#d6312c"/><rect x="24" y="18" width="36" height="42" fill="#eaf6ff"/>
+      <g fill="#4aa3e0"><rect x="27" y="21" width="4" height="9"/><rect x="34" y="21" width="4" height="9"/><rect x="41" y="21" width="4" height="9"/><rect x="48" y="21" width="4" height="9"/></g>
+      <g fill="#f2a43a"><rect x="27" y="34" width="4" height="9"/><rect x="34" y="34" width="4" height="9"/><rect x="41" y="34" width="4" height="9"/><rect x="48" y="34" width="4" height="9"/></g>
+      <g fill="#6bbf59"><rect x="27" y="47" width="4" height="9"/><rect x="34" y="47" width="4" height="9"/><rect x="41" y="47" width="4" height="9"/><rect x="48" y="47" width="4" height="9"/></g>
+      <rect x="26" y="74" width="32" height="10" rx="1.5" fill="#fff"/><rect y="92" width="90" height="28" fill="#9a958e"/>` },
+  { id: 'conv', name: '편의점', sub: '진열대·간식 소품', shots: ['aisle', 'bigfood', 'fridge'],
+    bg: () => `<rect width="90" height="120" fill="#f6f6f2"/><rect width="90" height="10" fill="#e9ecef"/><path d="M0 12h90" stroke="#2f9e5b" stroke-width="3"/>
+      <path d="M0 18l30 20v52L0 118z" fill="#dfe6ea"/><g fill="#e57373"><rect x="2" y="30" width="6" height="5"/><rect x="10" y="36" width="6" height="5"/></g><g fill="#64b5f6"><rect x="2" y="52" width="6" height="5"/><rect x="12" y="58" width="6" height="5"/></g><g fill="#ffd54f"><rect x="4" y="78" width="6" height="5"/><rect x="14" y="80" width="6" height="5"/></g>
+      <path d="M90 18L60 38v52l30 28z" fill="#e8dccb"/><g fill="#f0a35e"><rect x="78" y="34" width="7" height="5"/><rect x="68" y="44" width="7" height="5"/><rect x="80" y="62" width="7" height="5"/><rect x="68" y="72" width="7" height="5"/></g>
+      <path d="M30 90h30l30 30H0z" fill="#d9cdb8"/>` },
+  { id: 'crossing', name: '철도 건널목', sub: '신호등·우산', shots: ['umbrella', 'crossfull', 'back'],
+    bg: () => `<rect width="90" height="120" fill="#c9d3dc"/><path d="M0 34h90M0 40h90" stroke="#555" stroke-width=".5"/>
+      <rect x="0" y="54" width="32" height="40" fill="#e9e6e0"/><rect x="58" y="50" width="32" height="44" fill="#dedad3"/><g fill="#b7c3cc"><rect x="4" y="60" width="6" height="6"/><rect x="16" y="60" width="6" height="6"/><rect x="64" y="58" width="6" height="6"/><rect x="76" y="58" width="6" height="6"/></g>
+      <rect x="70" y="10" width="3" height="84" fill="#333"/><path d="M60 12l22 10M82 12L60 22" stroke="#f2c94c" stroke-width="3.4"/><path d="M60 12l22 10M82 12L60 22" stroke="#222" stroke-width="3.4" stroke-dasharray="3 3"/>
+      <circle cx="64" cy="30" r="8" fill="#ff3b30" opacity=".25"/><circle cx="64" cy="30" r="4.4" fill="#ff3b30"/>
+      <rect y="94" width="90" height="26" fill="#8d8a84"/><g stroke="#5a4a3a" stroke-width="2"><path d="M0 100h90M0 112h90"/></g><path d="M0 92l90 2" stroke="#f2c94c" stroke-width="2.4" stroke-dasharray="5 4"/>` },
+  { id: 'shop', name: '소품 가게', sub: '구경샷·서점', shots: ['browse', 'close', 'window'],
+    bg: () => `<rect width="90" height="120" fill="#efe4d3"/><rect width="90" height="10" fill="#e3d5bf"/>
+      <rect x="4" y="16" width="40" height="44" fill="#fdfaf3"/><text x="24" y="30" font-size="9" font-weight="900" text-anchor="middle" fill="#222">BOOK</text><g fill="#c9b79a"><rect x="8" y="38" width="12" height="16"/><rect x="24" y="38" width="16" height="16"/></g>
+      <g fill="#8d6e4f"><rect x="52" y="20" width="34" height="3"/><rect x="52" y="38" width="34" height="3"/><rect x="52" y="56" width="34" height="3"/></g>
+      <g fill="#d86b6b"><rect x="54" y="12" width="5" height="8"/><rect x="62" y="30" width="5" height="8"/></g><g fill="#6b9bd8"><rect x="72" y="13" width="5" height="7"/><rect x="78" y="48" width="5" height="8"/></g>
+      <rect y="80" width="90" height="40" fill="#c99a62"/><rect y="80" width="90" height="3" fill="#a77b48"/><circle cx="14" cy="76" r="8" fill="#4f8a4f"/><rect x="11" y="78" width="6" height="8" fill="#9b8a7a"/>` },
 ];
+
 
 // 카드 안 실루엣 (90×120 기준)
 function silSvg(cx, top, s, cut, attrs) {
@@ -96,7 +143,7 @@ function shotCard(sc, m, big) {
   const hz = m.horizon != null ? `<path d="M0 ${m.horizon * 120}H90" stroke="#fff" stroke-width="1.2" stroke-dasharray="3 2"/>` : '';
   return `<svg viewBox="0 0 90 120">${sc.bg()}<rect width="90" height="120" fill="#000" opacity=".18"/><g stroke="rgba(255,255,255,.45)" stroke-width=".6">${gx}</g>${hz}`
     + silSvg(T.cx * 90, T.top * 120, T.s * 120, T.cut, `fill="#fff" fill-opacity=".55" stroke="#fff" stroke-width="${big ? 2.4 : 1.8}" stroke-dasharray="${big ? '6 4' : '4 3'}"`)
-    + (m.sil === 'sit' ? sc.fg || '' : '')
+    + (m.sil === 'sit' ? sc.fg || '' : '') + (m.fg || '')
     + `<path d="M${Math.max(2, T.cx * 90 - sw)} ${bl}H${Math.min(88, T.cx * 90 + sw)}" stroke="#ff3b30" stroke-width="1.6" stroke-dasharray="3 2"/></svg>`;
 }
 function svgUrl(svg) { return `url("data:image/svg+xml,${encodeURIComponent(svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice" '))}")`; }
