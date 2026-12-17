@@ -605,7 +605,7 @@ function evaluate(m, B, T, att) {
   // ② 위치: 노란 선을 흰 실루엣 위에 겹치기(좌우는 방향, 위아래는 기울기)
   {
     const dir = (dx > 0) !== front ? 'right' : 'left';
-    errs.push({ st: 2, e: Math.abs(dx) / .05, c: front ? { k: dir, t: dir === 'right' ? '오른쪽으로 한 걸음' : '왼쪽으로 한 걸음', s: '딸이 움직여 주세요' } : { k: dir, t: dir === 'right' ? '카메라를 오른쪽으로' : '카메라를 왼쪽으로', s: '노란 선이 흰 실루엣 쪽으로 가게 폰을 돌려요' } });
+    errs.push({ st: 2, e: Math.abs(dx) / .035, c: front ? { k: dir, t: dir === 'right' ? '오른쪽으로 한 걸음' : '왼쪽으로 한 걸음', s: '딸이 움직여 주세요' } : { k: dir, t: dir === 'right' ? '카메라를 오른쪽으로' : '카메라를 왼쪽으로', s: '노란 선이 흰 실루엣 쪽으로 가게 폰을 돌려요' } });
   }
   const tilt = midErr > 0
     ? { k: 'down', t: '카메라를 아래로 살짝 기울여요', s: '노란 선이 흰 실루엣보다 아래에 있어요' }
@@ -616,7 +616,7 @@ function evaluate(m, B, T, att) {
     if (midErr < 0 && att.down < lo - 10) Object.assign(tilt, { k: 'raise', t: `폰을 ${m.h}로 올려요`, s: '노란 선이 흰 실루엣보다 위에 있어요. 기울이지 말고 높이만' });
     if (midErr > 0 && att.down > hi + 10) Object.assign(tilt, { k: 'lower', t: `폰을 ${m.h}로 내려요`, s: '노란 선이 흰 실루엣보다 아래에 있어요. 기울이지 말고 높이만' });
   }
-  errs.push({ st: 2, e: Math.abs(midErr) / .045, c: tilt });
+  errs.push({ st: 2, e: Math.abs(midErr) / .035, c: tilt });
   // ③ 높이와 수평: 겹친 상태에서 폰 기울기가 이 앵글 범위를 벗어나면 폰 높이가 틀린 것
   if (att && !front) {
     const [lo, hi] = m.pitch;
