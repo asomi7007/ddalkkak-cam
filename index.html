@@ -164,6 +164,22 @@ svg{display:block}
 #sheet .acts button{height:52px;border-radius:16px;background:#2a2a30;font-weight:700;font-size:15px}
 #sheet .acts button.pri{background:#fff;color:#000}
 #score{text-align:center;font-size:13px;opacity:.7;margin-top:8px}
+
+/* 시뮬레이션 모드: 카메라 없이 샘플 장면과 인물로 연습 */
+#simcv{position:absolute;inset:0;width:100%;height:100%;display:none}
+body.sim #simcv{display:block}
+body.sim #vf{touch-action:none}
+#simPad{display:none;padding:0 0 6px}
+body.sim #simPad{display:block}
+#simRead{font-size:12px;font-weight:700;opacity:.7;text-align:center;margin-bottom:6px}
+#simPad .g{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#simPad .grp{background:rgba(255,255,255,.06);border-radius:12px;padding:4px 5px 5px}
+#simPad .grp b{display:block;font-size:11px;font-weight:700;opacity:.6;text-align:center;margin-bottom:3px}
+#simPad .grp div{display:flex;gap:4px}
+#simPad button{flex:1;height:34px;border-radius:9px;background:rgba(255,255,255,.14);font-weight:800;font-size:14px;touch-action:none}
+#simPad button:active,#simPad button.hold{background:#fff;color:#000}
+.simbadge{font-size:12px;font-weight:800;background:var(--warn);color:#000;border-radius:8px;padding:3px 8px;margin-left:4px;display:none}
+body.sim .simbadge{display:inline-block}
 #toast{position:fixed;left:50%;bottom:calc(220px + var(--sab));transform:translateX(-50%);z-index:30;background:rgba(30,30,34,.92);padding:10px 16px;border-radius:14px;font-size:14px;font-weight:600;opacity:0;transition:opacity .3s;pointer-events:none;max-width:88%;text-align:center}
 #toast.show{opacity:1}
 #rotate{position:fixed;inset:0;z-index:40;background:#000;display:none;place-items:center;text-align:center;font-size:18px;font-weight:700;padding:30px}
@@ -175,7 +191,7 @@ svg{display:block}
 <!-- 1단계: 장소 -->
 <section id="sScene" class="screen">
   <div class="hd">
-    <div class="brand"><i></i>딸깍</div>
+    <div class="brand"><i></i>딸깍<span class="simbadge">시뮬레이션</span></div>
     <div class="steps"><span class="on">1 장소·컷</span><span>2 카메라 설정</span><span>3 촬영</span></div>
     <h1>어디서 찍어요?</h1>
     <p>장소를 고르면 그 장소에서 잘 나오는 컷을 사람 모양으로 보여 드려요.</p>
@@ -215,6 +231,7 @@ svg{display:block}
   <main id="vfWrap">
     <div id="vf">
       <video id="video" playsinline muted autoplay></video>
+      <canvas id="simcv"></canvas>
       <canvas id="ov"></canvas>
       <div id="flash"></div>
       <div class="edge" id="eL"></div><div class="edge" id="eR"></div><div class="edge" id="eU"></div><div class="edge" id="eD"></div>
@@ -229,6 +246,17 @@ svg{display:block}
     </div>
   </main>
   <footer id="bottom">
+    <div id="simPad">
+      <div id="simRead"></div>
+      <div class="g">
+        <div class="grp"><b>아빠 거리</b><div><button data-a="back">뒤로</button><button data-a="fwd">앞으로</button></div></div>
+        <div class="grp"><b>폰 방향</b><div><button data-a="yl">◀</button><button data-a="yr">▶</button></div></div>
+        <div class="grp"><b>수평</b><div><button data-a="rl">↺</button><button data-a="rr">↻</button></div></div>
+        <div class="grp"><b>폰 높이</b><div><button data-a="hd">낮게</button><button data-a="hu">높게</button></div></div>
+        <div class="grp"><b>폰 기울기</b><div><button data-a="pd">아래로</button><button data-a="pu">위로</button></div></div>
+        <div class="grp"><b>처음 위치</b><div><button data-a="reset">다시</button></div></div>
+      </div>
+    </div>
     <div id="stage"><span data-s="1">거리</span><span data-s="2">높이·좌우</span><span data-s="3">기울기</span></div>
     <div id="cue"><div class="ic"></div><div class="tx"><div id="cueT">카메라 준비 중</div><small id="cueS"></small></div></div>
     <div id="row">
@@ -259,6 +287,6 @@ svg{display:block}
 <div id="toast"></div>
 <div id="rotate">폰을 세로로 들어 주세요.<br>세로 화면에서 앵글 가이드가 동작해요.</div>
 
-<script type="module" src="app.js?v=10"></script>
+<script type="module" src="app.js?v=11"></script>
 </body>
 </html>

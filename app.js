@@ -223,8 +223,10 @@ const S = {
   D: null, Dv: null, Bs: null, thirdsSide: 1 / 3, grav: null, motionSeen: false,
   ev: null, shown: null, shownK: null, shownSt: 0, pendK: null, pendSince: 0, scoreS: 0, okSince: 0, lastShot: 0,
   lastSpeak: 0, lastSpoken: '', cueKey: '', distSteps: null,
-  shots: [], cur: -1, cw: 0, ch: 0, dpr: 1, looping: false, preview: false,
+  shots: [], cur: -1, cw: 0, ch: 0, dpr: 1, looping: false, preview: false, sim: null,
 };
+// 주소 끝에 ?sim을 붙이면 카메라 없이 샘플 장면과 샘플 인물로 연습하는 시뮬레이션 모드
+const SIM = /[?&]sim(=|&|$)/.test(location.search);
 
 // ───────── 화면 전환 ─────────
 function go(id) {
@@ -289,7 +291,9 @@ markMute();
 $('#setBack').onclick = () => { buildShots(); go('sShot'); };
 const status = t => { $('#status').textContent = t; };
 $('#startBtn').onclick = async () => {
-  const btn = $('#startBtn'); btn.disabled = true;
+  const btn = $('#startBtn');
+  if (SIM) { S.facing = 'environment'; enterShoot(); simStart(); return; }
+  btn.disabled = true;
   try { if (typeof DeviceMotionEvent !== 'undefined' && DeviceMotionEvent.requestPermission) await DeviceMotionEvent.requestPermission(); } catch {}
   addEventListener('devicemotion', onMotion);
   try {
@@ -332,6 +336,7 @@ function layout() {
   vf.style.width = w + 'px'; vf.style.height = h + 'px';
   S.cw = w; S.ch = h; S.dpr = Math.min(devicePixelRatio || 1, 2.5);
   cv.width = Math.round(w * S.dpr); cv.height = Math.round(h * S.dpr);
+  if (SIM) { simcv.width = cv.width; simcv.height = cv.height; }
 }
 addEventListener('resize', () => { if (S.screen === 'shoot') layout(); });
 function resetGuide() { S.D = null; S.Bs = null; S.okSince = 0; S.cueKey = ''; S.shownK = null; S.shownSt = 0; S.pendK = null; S.distSteps = null; }
@@ -374,11 +379,13 @@ async function startCamera() {
   markZoom();
 }
 function zoomList() {
+  if (SIM) return ZOOMS;
   if (!S.zoomCaps) return [1];
   const { min, max } = S.zoomCaps;
   return ZOOMS.filter(v => v >= min - 1e-6 && v <= max + 1e-6);
 }
 async function setZoom(v) {
+  if (SIM) { S.zoom = v; markZoom(); return true; }
   if (!S.track || !S.zoomCaps) return false;
   v = Math.max(S.zoomCaps.min, Math.min(S.zoomCaps.max, v));
   try { await S.track.applyConstraints({ advanced: [{ zoom: v }] }); S.zoom = v; markZoom(); return true; } catch { return false; }
@@ -398,6 +405,7 @@ $('#zoomChip').onclick = async () => {
   await setZoom(L[(i + 1) % L.length]);
 };
 $('#flip').onclick = async () => {
+  if (SIM) { toast('시뮬레이션은 후면 카메라만 돼요'); return; }
   S.facing = S.facing === 'environment' ? 'user' : 'environment'; store.set('facing', S.facing);
   try { await startCamera(); await applyWantedZoom(); resetGuide(); } catch (e) { toast('카메라를 바꾸지 못했어요'); }
 };
@@ -639,6 +647,7 @@ function loop(t) {
   const m = S.shot;
   let B = null;
   if (S.preview) B = S.fakeB;
+  else if (SIM) { if (!S.sim) return; S.P = simPose(); B = S.P ? bodyBox(S.P, m) : null; simDraw(); }
   else {
     if (video.readyState < 2) return;
     if (S.landmarker && t - S.lastDetect > 45 && !document.hidden) {
@@ -658,8 +667,8 @@ function loop(t) {
     B = S.P ? bodyBox(S.P, m) : null;
   }
   const T = targetBox(m, B);
-  const att = S.motionSeen ? attitude() : null;
-  const ev = (S.landmarker || S.preview) ? evaluate(m, B, T, att)
+  const att = SIM ? { down: S.sim.pitch, roll: S.sim.roll } : S.motionSeen ? attitude() : null;
+  const ev = (S.landmarker || S.preview || SIM) ? evaluate(m, B, T, att)
     : { cue: { k: 'find', st: 0, t: S.modelErr ? '실루엣만 보고 찍어 주세요' : '인물 인식 준비 중', s: S.modelErr || '잠시만 기다려 주세요' }, score: 0, ok: false };
   S.ev = ev;
   const k2 = ev.cue.k;
@@ -683,15 +692,20 @@ function loop(t) {
 
 // ───────── 촬영과 저장 ─────────
 function capture() {
-  if (!video.videoWidth) return;
-  S.lastShot = performance.now();
-  const mp = coverMap();
-  const sx = -mp.ox / mp.sc, sy = -mp.oy / mp.sc, sw = S.cw / mp.sc, sh = S.ch / mp.sc;
   const c = document.createElement('canvas');
-  c.width = Math.round(sw); c.height = Math.round(sh);
-  const g = c.getContext('2d');
-  if (S.facing === 'user') { g.translate(c.width, 0); g.scale(-1, 1); }
-  g.drawImage(video, sx, sy, sw, sh, 0, 0, c.width, c.height);
+  if (SIM) {
+    if (!S.sim) return;
+    c.width = simcv.width; c.height = simcv.height; c.getContext('2d').drawImage(simcv, 0, 0);
+  } else {
+    if (!video.videoWidth) return;
+    const mp = coverMap();
+    const sx = -mp.ox / mp.sc, sy = -mp.oy / mp.sc, sw = S.cw / mp.sc, sh = S.ch / mp.sc;
+    c.width = Math.round(sw); c.height = Math.round(sh);
+    const g = c.getContext('2d');
+    if (S.facing === 'user') { g.translate(c.width, 0); g.scale(-1, 1); }
+    g.drawImage(video, sx, sy, sw, sh, 0, 0, c.width, c.height);
+  }
+  S.lastShot = performance.now();
   const score = S.ev ? S.ev.score : 0, mode = `${S.scene.name} · ${S.shot.name}`;
   $('#flash').classList.remove('go'); void $('#flash').offsetWidth; $('#flash').classList.add('go');
   buzz(30);
@@ -734,6 +748,122 @@ $('#bShare').onclick = async () => {
   if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); } catch {} }
   else toast('이 브라우저는 공유를 지원하지 않아요. 저장을 눌러 주세요');
 };
+
+
+// ───────── 시뮬레이션: 가상 장면, 샘플 인물, 가상 카메라 ─────────
+// 딸은 땅 위 한 자리에 서 있고, 아빠 폰의 거리·높이·방향·기울기·수평을 버튼이나 화면 끌기로 바꿉니다.
+// 화면 속 딸의 위치는 실제 카메라처럼 원근으로 계산하고, 안내 판단은 실제 촬영과 같은 함수를 씁니다.
+const simcv = $('#simcv'), sctx = simcv.getContext('2d');
+const DEG = Math.PI / 180, SIM_W = 900, SIM_H = 1200;
+const SIM_LIM = { d: [1, 16], h: [.15, 2.1], pitch: [-45, 45], yaw: [-35, 35], roll: [-20, 20] };
+function simInit() {
+  const T = targetOf(S.shot, 1 / 3);
+  const frac = T.s * (UNIT.feet - HEAD_Y);                       // 목표 실루엣의 전신 키(화면 높이 비율)
+  const dFit = HEIGHT_M / (2 * Math.max(.05, frac) * Math.tan(halfFov()));
+  return { d: Math.min(12, Math.max(2, dFit * 1.6)), x: .55, h: 1.45, pitch: 0, yaw: 0, roll: 4 };
+}
+function simProj(X, Y, Z) {
+  const s = S.sim, yw = s.yaw * DEG, pt = s.pitch * DEG;
+  const dy = Y - s.h;
+  const x1 = X * Math.cos(yw) - Z * Math.sin(yw), z1 = X * Math.sin(yw) + Z * Math.cos(yw);
+  const y2 = dy * Math.cos(pt) + z1 * Math.sin(pt), z2 = -dy * Math.sin(pt) + z1 * Math.cos(pt);
+  const f = .5 / Math.tan(halfFov());
+  return { x: .5 + f * x1 / z2 / (S.cw / S.ch), y: .5 - f * y2 / z2, z: z2 };
+}
+const simY = u => HEIGHT_M * (UNIT.feet - u) / (UNIT.feet - HEAD_Y);   // 실루엣 높이 → 땅에서 높이(m)
+function simPose() {
+  const s = S.sim, pr = u => simProj(s.x, simY(u), s.d);
+  const t = pr(HEAD_Y), c = pr(UNIT.chest), h = pr(UNIT.hips), f = pr(UNIT.feet);
+  if (t.z < .3 || f.z < .3) return null;
+  const inX = c.x > -.01 && c.x < 1.01, inY = y => y > -.01 && y < .995;
+  if (!inX || t.y > .9 || c.y < 0) return null;                  // 머리와 어깨가 안 보이면 못 찾음
+  return { top: t.y, chestY: c.y, hipY: h.y, feetY: f.y, cx: c.x, chestIn: inY(c.y), hipsIn: inY(h.y), feetIn: inY(f.y) };
+}
+function simBg(sc) {
+  const im = new Image();
+  im.src = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 120" width="${SIM_W}" height="${SIM_H}" preserveAspectRatio="xMidYMid slice">${sc.bg()}</svg>`);
+  return im;
+}
+// 샘플 인물: 긴 머리, 긴소매 원피스, 검은 신발
+function simGirl(g, cx, top, s) {
+  g.save(); g.translate(cx, top - HEAD_Y * s); g.scale(s, s);
+  g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.ellipse(0, 99.9, 12, 1.9, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#f0c6a6'; g.fill(BODY);
+  g.save(); g.beginPath(); g.rect(-30, 15.2, 60, 26); g.rect(-9.1, 41, 18.2, 31); g.clip();
+  const gr = g.createLinearGradient(-13, 0, 13, 0);
+  gr.addColorStop(0, '#d8d2c4'); gr.addColorStop(.5, '#fbf7ee'); gr.addColorStop(1, '#cfc8b8');
+  g.fillStyle = gr; g.fill(BODY); g.restore();
+  g.save(); g.beginPath(); g.rect(-30, 95.2, 60, 6); g.clip(); g.fillStyle = '#26262c'; g.fill(BODY); g.restore();
+  g.fillStyle = '#2b1d17';
+  g.beginPath(); g.ellipse(0, 6, 6.9, 6.3, 0, Math.PI, 0); g.lineTo(6.6, 8); g.quadraticCurveTo(0, 3.4, -6.6, 8); g.closePath(); g.fill();
+  for (const k of [-1, 1]) {
+    g.beginPath(); g.moveTo(6.7 * k, 5.6); g.quadraticCurveTo(8.6 * k, 14, 7.4 * k, 22.5); g.lineTo(4.6 * k, 21.5);
+    g.quadraticCurveTo(5.6 * k, 13, 5.2 * k, 8); g.closePath(); g.fill();
+  }
+  g.restore();
+}
+function simDraw() {
+  const s = S.sim, W = simcv.width, H = simcv.height, g = sctx;
+  g.save(); g.fillStyle = '#222'; g.fillRect(0, 0, W, H);
+  g.translate(W / 2, H / 2); g.rotate(-s.roll * DEG); g.translate(-W / 2, -H / 2);
+  // 배경: 먼 풍경처럼 방향·기울기를 따라 밀리고 줌만큼 커짐
+  if (s.bg.complete && s.bg.naturalWidth) {
+    const f = .5 / Math.tan(halfFov());
+    const base = Math.max(W / SIM_W, H / SIM_H) * 1.7 * Math.sqrt(S.zoom), bw = SIM_W * base, bh = SIM_H * base;
+    let cx = W / 2 - Math.tan(s.yaw * DEG) * f * H * .55, cy = H * (.5 - Math.tan(s.pitch * DEG) * f * .55) + (s.h - 1.45) * H * .06;
+    const mx = Math.max(0, bw / 2 - W * .62), my = Math.max(0, bh / 2 - H * .62);
+    cx = Math.min(W / 2 + mx, Math.max(W / 2 - mx, cx)); cy = Math.min(H / 2 + my, Math.max(H / 2 - my, cy));
+    g.drawImage(s.bg, cx - bw / 2, cy - bh / 2, bw, bh);
+  }
+  const t = simProj(s.x, simY(HEAD_Y), s.d), f2 = simProj(s.x, 0, s.d);
+  if (t.z > .3) { const sc = (f2.y - t.y) / (UNIT.feet - HEAD_Y) * H; simGirl(g, t.x * W, t.y * H, sc); }
+  g.restore();
+  const p = s.pitch, r = s.roll;
+  $('#simRead').textContent = `시뮬레이션 · 거리 ${s.d.toFixed(1)}m · 폰 높이 ${s.h.toFixed(2)}m · 기울기 ${p > .5 ? '아래 ' : p < -.5 ? '위 ' : ''}${Math.abs(Math.round(p))}° · 수평 ${Math.round(r)}°`;
+}
+function simStart() {
+  S.zoom = S.zoomWant ?? S.shot.zoom; markZoom();
+  const key = S.scene.id + '/' + S.shot.id;
+  if (!S.sim || S.simKey !== key) {
+    S.simKey = key; S.sim = simInit(); S.sim.bg = simBg(S.scene); S.simHome = { ...S.sim };
+    toast('아래 버튼이나 화면 끌기로 아빠 폰을 움직여 보세요');
+  }
+}
+const SIM_ACT = {
+  back: s => s.d += .35, fwd: s => s.d -= .35, yl: s => s.yaw -= 1.5, yr: s => s.yaw += 1.5,
+  rl: s => s.roll -= 1.5, rr: s => s.roll += 1.5, hd: s => s.h -= .08, hu: s => s.h += .08,
+  pd: s => s.pitch += 2, pu: s => s.pitch -= 2,
+};
+function simAct(a) {
+  if (!S.sim) return;
+  if (a === 'reset') { S.sim = { ...S.simHome }; resetGuide(); return; }
+  SIM_ACT[a]?.(S.sim);
+  for (const [k, [lo, hi]] of Object.entries(SIM_LIM)) S.sim[k] = Math.min(hi, Math.max(lo, S.sim[k]));
+}
+if (SIM) {
+  document.body.classList.add('sim');
+  $('#sScene .hd p').textContent = '카메라 없이 샘플 장면과 샘플 인물로 앵글 안내를 미리 해 봐요.';
+  $('#startBtn').textContent = '시뮬레이션 시작';
+  let rep = null;
+  const stop = () => { clearTimeout(rep); clearInterval(rep); rep = null; document.querySelectorAll('#simPad .hold').forEach(b => b.classList.remove('hold')); };
+  $('#simPad').addEventListener('pointerdown', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    e.preventDefault(); stop(); b.classList.add('hold');
+    const a = b.dataset.a; simAct(a);
+    if (a !== 'reset') rep = setTimeout(() => { rep = setInterval(() => simAct(a), 90); }, 330);
+  });
+  addEventListener('pointerup', stop); addEventListener('pointercancel', stop);
+  $('#simPad').addEventListener('contextmenu', e => e.preventDefault());
+  // 화면 끌기: 좌우로 끌면 폰 방향, 위아래로 끌면 폰 기울기(장면을 끄는 느낌)
+  let drag = null;
+  vf.addEventListener('pointerdown', e => { if (e.target.closest('button') || !S.sim) return; drag = { x: e.clientX, y: e.clientY }; vf.setPointerCapture?.(e.pointerId); });
+  vf.addEventListener('pointermove', e => {
+    if (!drag || !S.sim) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag = { x: e.clientX, y: e.clientY };
+    S.sim.yaw -= dx / S.cw * 30; S.sim.pitch -= dy / S.ch * 28; simAct('');
+  });
+  vf.addEventListener('pointerup', () => { drag = null; });
+}
 
 // ───────── 시작 ─────────
 go('sScene');
