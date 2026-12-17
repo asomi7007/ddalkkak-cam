@@ -54,13 +54,29 @@ const SHOTS = {
   browse:   { name: '구경샷', sil: 'hips', bot: 'hips', h: '눈보다 조금 위', zoom: 1, top: .06, bottom: .98, cx: 'thirds', pitch: [2, 16], key: '물건 보며 고개 숙이기', pose: '물건을 손에 들고 내려다보며 손끝을 입에 대요' },
   algi:     { name: '돌아보는 알지샷', sil: 'hips', bot: 'hips', h: '가슴 높이', zoom: 1, top: .40, bottom: .98, cx: .38, pitch: [-12, 0], key: '위쪽은 건물과 하늘', pose: '걸어가다 어깨 너머로 돌아보며 웃어요' },
   snack:    { name: '간식 들고 정면', sil: 'hips', bot: 'hips', h: '가슴 높이', zoom: 1, top: .38, bottom: .98, cx: .48, pitch: [-10, 2], key: '길과 건물을 배경으로', pose: '간식을 입에 대고 카메라를 봐요' },
+  // Lê Chi 장소별 촬영 앵글 시리즈(카페·거리·호수·꽃·산·전통건축·공항)
+  prop:     { name: '소품 얼굴 옆', sil: 'chest', bot: 'chest', h: '눈높이', zoom: 2, top: .16, bottom: .97, cx: .40, pitch: [-2, 10], key: '케이크·꽃은 얼굴 옆에 비스듬히', pose: '소품을 얼굴 옆에 비스듬히 들고 몸을 살짝 틀어요', fg: '<g transform="translate(62 62)"><path d="M0 34L8 4h14l8 30z" fill="#f6d6e0" stroke="#fff" stroke-width="1"/><circle cx="9" cy="4" r="6" fill="#ff8fb1"/><circle cx="20" cy="3" r="6" fill="#ffd166"/><circle cx="15" cy="-5" r="6" fill="#ff6f91"/></g>' },
+  treegap:  { name: '트리 사이로', sil: 'hips', bot: 'hips', h: '가슴 높이', zoom: 2, top: .18, bottom: .98, cx: .5, pitch: [-4, 8], key: '양옆 트리를 앞에 걸치기', pose: '트리 두 그루 사이로 얼굴을 내밀어요', fg: '<path d="M0 30L16 120H0z" fill="#2f6b3f" opacity=".9"/><path d="M90 20L72 120h18z" fill="#2f6b3f" opacity=".9"/><g fill="#ffd166"><circle cx="6" cy="70" r="2"/><circle cx="84" cy="60" r="2"/><circle cx="80" cy="96" r="2"/></g>' },
+  landmark: { name: '랜드마크 한쪽', sil: 'feet', bot: 'feet', h: '가슴 높이', zoom: 1, top: .50, bottom: .90, cx: .28, pitch: [-6, 8], key: '건물은 반대쪽에 크게', pose: '랜드마크 반대쪽에서 걸어 들어오며 고개를 돌려요' },
+  lakeedge: { name: '물 여백 크게', sil: 'feet', bot: 'feet', h: '가슴 높이', zoom: 1.5, top: .52, bottom: .84, cx: .28, pitch: [-6, 6], horizon: .62, key: '물과 하늘을 크게, 사람은 작게', pose: '난간에 기대어 물 쪽을 바라봐요' },
+  flowerfg: { name: '꽃 사이로', sil: 'hips', bot: 'hips', h: '쪼그려 앉은 허리 높이', zoom: 2, top: .20, bottom: .98, cx: 'thirds', pitch: [-10, 4], key: '꽃 한 송이를 렌즈 앞에', pose: '꽃을 향해 손을 뻗어요', fg: '<g opacity=".92"><circle cx="10" cy="104" r="12" fill="#ff8fb1"/><circle cx="26" cy="112" r="10" fill="#ffb3c7"/><circle cx="80" cy="108" r="13" fill="#ffd166"/><circle cx="66" cy="116" r="9" fill="#ff8fb1"/></g>' },
+  flowerlow:{ name: '꽃 아래 올려 찍기', sil: 'hips', bot: 'hips', h: '무릎 높이', zoom: 1, top: .34, bottom: .98, cx: 'thirds', pitch: [-24, -8], key: '꽃 아래에서 위로', pose: '고개를 들어 꽃을 올려다봐요', fg: '<g opacity=".92"><circle cx="8" cy="8" r="12" fill="#ffd166"/><circle cx="26" cy="2" r="10" fill="#ff8fb1"/><circle cx="78" cy="6" r="13" fill="#ffd166"/><circle cx="62" cy="0" r="8" fill="#ffb3c7"/></g>' },
+  sun30:    { name: '햇빛 30도', sil: 'chest', bot: 'chest', h: '눈높이', zoom: 1.5, top: .16, bottom: .97, cx: 'thirds', pitch: [-2, 10], key: '해를 30도 비스듬히 받기', pose: '해 쪽으로 몸을 30도 돌리고 어깨 너머로 돌아봐요' },
+  peak:     { name: '바위 끝 작게', sil: 'feet', bot: 'feet', h: '가슴 높이', zoom: 1, top: .56, bottom: .76, cx: .66, pitch: [-6, 6], key: '사람은 작게, 산과 하늘은 크게', pose: '바위 끝에 서서 팔을 살짝 벌려요' },
+  lonetree: { name: '홀로 선 나무 옆', sil: 'feet', bot: 'feet', h: '가슴 높이', zoom: 1.5, top: .48, bottom: .84, cx: .36, pitch: [-6, 6], key: '나무 옆에 작게', pose: '나무 옆에 서서 능선 쪽을 바라봐요' },
+  trailback:{ name: '오솔길 뒷모습', sil: 'feet', bot: 'feet', h: '가슴 높이', zoom: 1.5, top: .46, bottom: .78, cx: .5, pitch: [-6, 6], key: '멀어지며 걷는 뒷모습', pose: '길을 따라 천천히 걸어가요' },
+  doorframe:{ name: '문틀 액자', sil: 'feet', bot: 'feet', h: '가슴 높이', zoom: 1, top: .36, bottom: .84, cx: .5, pitch: [-4, 6], key: '문틀을 액자처럼', pose: '문틀 안에서 몸을 비스듬히 돌려 서요', fg: '<path d="M0 0h90v120H0zM20 18v102h50V18z" fill="#5a2f22" fill-rule="evenodd" opacity=".88"/>' },
+  corridor: { name: '복도 가운데', sil: 'feet', bot: 'feet', h: '가슴 높이', zoom: 1, top: .42, bottom: .84, cx: .5, pitch: [-4, 6], key: '복도 가운데에 대칭으로', pose: '복도 가운데에서 천천히 걸어 나와요' },
+  stairsdown:{ name: '계단 내려오기', sil: 'feet', bot: 'feet', h: '가슴 높이', zoom: 1, top: .20, bottom: .92, cx: .5, pitch: [-4, 8], key: '정중앙에서 한 계단씩', pose: '옷자락을 잡고 몸을 비스듬히 틀어 한 계단씩 내려와요' },
+  ticket:   { name: '티켓 원근', sil: 'feet', bot: 'feet', h: '머리 위', zoom: 1, top: .26, bottom: .80, cx: .44, pitch: [10, 26], key: '티켓을 렌즈 가까이', pose: '티켓을 카메라 쪽으로 내밀고 웃어요', fg: '<g transform="rotate(-12 70 92)"><rect x="50" y="78" width="40" height="26" rx="3" fill="#fff" stroke="#c9d6e3"/><rect x="50" y="78" width="40" height="7" rx="3" fill="#4a90d9"/><path d="M78 88v14" stroke="#c9d6e3" stroke-dasharray="2 2"/></g>' },
+  carrier:  { name: '캐리어 끌며 걷기', sil: 'feet', bot: 'feet', h: '허리 높이', zoom: 1, top: .26, bottom: .92, cx: 'thirds', pitch: [-6, 6], key: '전광판 정면 말고 옆으로', pose: '캐리어를 끌고 옆으로 걸어가며 고개를 돌려요' },
 };
 for (const [id, s] of Object.entries(SHOTS)) s.id = id;
 
 // ───────── 장소 ─────────
 let uid = 0;
 const SCENES = [
-  { id: 'cafe', name: '카페', sub: '창가·테이블', shots: ['sit', 'window', 'close'], bg: () =>
+  { id: 'cafe', name: '카페', sub: '창가·테이블', shots: ['sit', 'prop', 'treegap', 'window', 'close'], bg: () =>
     `<rect width="90" height="120" fill="#7a5644"/><rect width="90" height="82" fill="#a3765c"/>
      <rect x="50" y="12" width="32" height="48" rx="2" fill="#ffe6b5"/><path d="M66 12v48M50 36h32" stroke="#8b6248" stroke-width="2"/>
      <path d="M22 0v18" stroke="#3a2a22"/><circle cx="22" cy="27" r="12" fill="#ffcf70" opacity=".22"/><path d="M14 26a8 8 0 0 1 16 0z" fill="#ffcf70"/>`,
@@ -70,12 +86,12 @@ const SCENES = [
      <rect width="90" height="70" fill="url(#${g})"/><rect y="62" width="90" height="58" fill="#6fae5f"/><path d="M40 62h10l26 58H14z" fill="#e2d2a6"/>
      <g fill="#6b4a2e"><rect x="9" y="50" width="3" height="16"/><rect x="77" y="48" width="3" height="18"/><rect x="28" y="52" width="2" height="12"/></g>
      <g fill="#3f8a4a"><circle cx="10" cy="42" r="13"/><circle cx="26" cy="44" r="9"/><circle cx="78" cy="38" r="14"/><circle cx="88" cy="52" r="9"/><circle cx="62" cy="50" r="7"/></g>`); } },
-  { id: 'street', name: '거리·골목', sub: '건물·길', shots: ['algi', 'snack', 'alley', 'longleg'], bg: () =>
+  { id: 'street', name: '거리·골목', sub: '건물·랜드마크', shots: ['algi', 'landmark', 'snack', 'alley', 'longleg'], bg: () =>
     `<rect width="90" height="120" fill="#f3d6bd"/><path d="M0 0h28l12 66H0z" fill="#8f817a"/><path d="M90 0H62L50 66h40z" fill="#a39189"/>
      <g fill="#e9dccd" opacity=".8"><rect x="4" y="10" width="7" height="9"/><rect x="15" y="10" width="7" height="9"/><rect x="4" y="28" width="7" height="9"/><rect x="15" y="28" width="7" height="9"/><rect x="68" y="10" width="7" height="9"/><rect x="79" y="10" width="7" height="9"/><rect x="68" y="28" width="7" height="9"/><rect x="79" y="28" width="7" height="9"/></g>
      <path d="M40 66h10l40 54H0z" fill="#6c6461"/><path d="M45 72v5M45 84v8M45 100v14" stroke="#f5e6a8" stroke-width="1.4"/>
      <path d="M72 120V48" stroke="#333" stroke-width="1.4"/><circle cx="72" cy="47" r="2.6" fill="#ffe08a"/>` },
-  { id: 'beach', name: '바닷가·호수', sub: '하늘·수평선', shots: ['sky', 'story', 'back'], bg: () => { const g = 'g' + (++uid); return (
+  { id: 'beach', name: '바닷가·호수', sub: '하늘·물 여백', shots: ['lakeedge', 'sky', 'story', 'back'], bg: () => { const g = 'g' + (++uid); return (
     `<defs><linearGradient id="${g}" x2="0" y2="1"><stop offset="0" stop-color="#6fb7ea"/><stop offset="1" stop-color="#d9effb"/></linearGradient></defs>
      <rect width="90" height="84" fill="url(#${g})"/><circle cx="70" cy="28" r="8" fill="#fff4c2"/><rect y="78" width="90" height="14" fill="#2f86c4"/>
      <path d="M0 90q11-3 22 0t23 0t22 0t23 0v30H0z" fill="#ead7a9"/>`); } },
@@ -119,6 +135,26 @@ const SCENES = [
       <g fill="#8d6e4f"><rect x="52" y="20" width="34" height="3"/><rect x="52" y="38" width="34" height="3"/><rect x="52" y="56" width="34" height="3"/></g>
       <g fill="#d86b6b"><rect x="54" y="12" width="5" height="8"/><rect x="62" y="30" width="5" height="8"/></g><g fill="#6b9bd8"><rect x="72" y="13" width="5" height="7"/><rect x="78" y="48" width="5" height="8"/></g>
       <rect y="80" width="90" height="40" fill="#c99a62"/><rect y="80" width="90" height="3" fill="#a77b48"/><circle cx="14" cy="76" r="8" fill="#4f8a4f"/><rect x="11" y="78" width="6" height="8" fill="#9b8a7a"/>` },
+  { id: 'flower', name: '꽃밭', sub: '꽃 전경·햇빛 30도', shots: ['flowerfg', 'flowerlow', 'sun30', 'wide'], bg: () => { const g = 'g' + (++uid); return (
+    `<defs><linearGradient id="${g}" x2="0" y2="1"><stop offset="0" stop-color="#a8d8f0"/><stop offset="1" stop-color="#eaf6fb"/></linearGradient></defs>
+     <rect width="90" height="70" fill="url(#${g})"/><circle cx="18" cy="18" r="7" fill="#fff4c2"/><rect y="64" width="90" height="56" fill="#7fbf6a"/><path d="M38 64h14l26 56H12z" fill="#d9c89a"/>
+     <g fill="#ffd166"><circle cx="6" cy="72" r="4"/><circle cx="16" cy="80" r="4"/><circle cx="8" cy="94" r="5"/><circle cx="84" cy="74" r="4"/><circle cx="76" cy="86" r="5"/><circle cx="86" cy="100" r="5"/></g>
+     <g fill="#ff8fb1"><circle cx="24" cy="70" r="3"/><circle cx="20" cy="104" r="5"/><circle cx="68" cy="72" r="3"/><circle cx="72" cy="108" r="5"/></g>`); } },
+  { id: 'mountain', name: '산·전망', sub: '풍경 크게·사람 작게', shots: ['peak', 'lonetree', 'trailback', 'back'], bg: () => { const g = 'g' + (++uid); return (
+    `<defs><linearGradient id="${g}" x2="0" y2="1"><stop offset="0" stop-color="#8ec5e8"/><stop offset="1" stop-color="#eef6fb"/></linearGradient></defs>
+     <rect width="90" height="120" fill="url(#${g})"/><path d="M0 70l22-26 18 16 22-30 28 34v56H0z" fill="#8aa6b8"/>
+     <g fill="#fff" opacity=".85"><ellipse cx="20" cy="74" rx="24" ry="6"/><ellipse cx="66" cy="70" rx="26" ry="6"/></g>
+     <path d="M0 92q30-12 60-4t30 0v32H0z" fill="#6fa35c"/><path d="M50 92l22-4 10 4" fill="#7d7468"/><rect x="22" y="70" width="2.4" height="20" fill="#5b4632"/><circle cx="23" cy="66" r="7" fill="#3f7a45"/>`); } },
+  { id: 'hanok', name: '전통건축', sub: '문틀 액자·복도', shots: ['doorframe', 'corridor', 'stairsdown', 'pillar'], bg: () =>
+    `<rect width="90" height="120" fill="#efe2cc"/><path d="M0 0h90v14H0z" fill="#3b3b3b"/><path d="M0 14h90l-6 8H6z" fill="#8a3324"/>
+     <g fill="#9c3b28"><rect x="6" y="22" width="6" height="74"/><rect x="78" y="22" width="6" height="74"/><rect x="26" y="34" width="4" height="54"/><rect x="60" y="34" width="4" height="54"/></g>
+     <rect x="30" y="34" width="30" height="54" fill="#d9c7a7"/><g stroke="#b59a74" stroke-width=".8"><path d="M30 52h30M30 70h30M45 34v54"/></g>
+     <path d="M0 96h90v24H0z" fill="#b8a98f"/><path d="M12 96h66l12 24H0z" fill="#c9bba2"/><g stroke="#a3947b" stroke-width=".7"><path d="M8 104h74M4 112h82"/></g>` },
+  { id: 'airport', name: '공항', sub: '티켓 원근·캐리어', shots: ['ticket', 'carrier', 'back'], bg: () =>
+    `<rect width="90" height="120" fill="#e9eef3"/><rect width="90" height="12" fill="#d3dbe3"/><rect x="0" y="16" width="90" height="52" fill="#bfd9ee"/><g stroke="#fff" stroke-width="2"><path d="M22 16v52M45 16v52M68 16v52"/></g>
+     <path d="M54 40l14-4 6 2-12 6z" fill="#fff"/><rect x="8" y="72" width="30" height="12" rx="1.5" fill="#1f2a36"/><g fill="#ffd166"><rect x="11" y="75" width="10" height="2"/><rect x="11" y="79" width="16" height="2"/></g>
+     <rect y="92" width="90" height="28" fill="#cfd6dd"/><path d="M0 100h90M0 110h90" stroke="#b9c2cb" stroke-width=".7"/>
+     <rect x="70" y="80" width="10" height="14" rx="2" fill="#4a90d9"/><path d="M73 80v-5h4v5" fill="none" stroke="#333" stroke-width=".8"/>` },
 ];
 
 
