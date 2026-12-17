@@ -1049,7 +1049,8 @@ async function loadClassifier() {
   try {
     const { FilesetResolver, ImageClassifier } = await import(`${TV}/vision_bundle.mjs`);
     const files = await FilesetResolver.forVisionTasks(`${TV}/wasm`);
-    A.cls = await ImageClassifier.createFromOptions(files, { baseOptions: { modelAssetPath: CLS_MODEL }, runningMode: 'IMAGE', maxResults: 20, scoreThreshold: .005 });
+    const mk = delegate => ImageClassifier.createFromOptions(files, { canvas: document.createElement('canvas'), baseOptions: { modelAssetPath: CLS_MODEL, delegate }, runningMode: 'IMAGE', maxResults: 20, scoreThreshold: .005 });
+    try { A.cls = await mk('GPU'); } catch { A.cls = await mk('CPU'); }
   } catch (e) { A.clsErr = true; }   // 못 불러오면 색 분포만으로 고름
 }
 // 지금 화면(카메라에서 실제로 보이는 부분, 또는 시뮬레이션 화면)을 작은 그림으로 옮기고 딸 자리를 둘레 색으로 가림
@@ -1070,37 +1071,47 @@ function grabFrame(B) {
   }
   return d;
 }
-// 색 분포 점수(0~1): 위쪽 하늘, 가운데 물, 아래 모래·풀, 노란 잎, 꽃 색, 어두움, 따뜻한 실내색, 회색 도시
-function colorFeat(d) {
-  const W = acv.width, H = acv.height, f = { sky: 0, water: 0, sand: 0, green: 0, yellow: 0, bloom: 0, dark: 0, warm: 0, gray: 0, red: 0 };
-  let n = 0, nTop = 0, nMid = 0, nBot = 0;
-  for (let y = 0; y < H; y += 4) for (let x = 0; x < W; x += 4) {
-    const i = (y * W + x) * 4, r = d[i], g = d[i + 1], b = d[i + 2], yy = y / H;
-    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), sat = mx ? (mx - mn) / mx : 0, lum = (r * .3 + g * .59 + b * .11) / 255;
-    n++; if (yy < .45) nTop++; else if (yy < .75) nMid++; else nBot++;
-    if (lum < .22) f.dark++;
-    if (yy < .45 && b > r + 15 && b > 140 && lum > .45) f.sky++;
-    if (yy >= .35 && yy < .8 && b > r + 30 && b > g && lum < .7 && lum > .2) f.water++;
-    if (yy >= .6 && r > 180 && g > 150 && b > 100 && b < 200 && r > b + 25 && sat < .4) f.sand++;
-    if (g > r + 8 && g > b + 5 && sat > .2) f.green++;
-    if (r > 190 && g > 150 && b < 110 && sat > .4 && yy < .75) f.yellow++;
-    if ((r > 200 && b > 120 && g < 160 && sat > .3) || (r > 220 && g > 170 && b < 120 && yy > .55)) f.bloom++;
-    if (r > g + 12 && g > b + 8 && lum > .2 && lum < .6 && sat > .2 && sat < .6) f.warm++;
-    if (sat < .12 && lum > .3 && lum < .8) f.gray++;
-    if (r > 170 && g < 90 && b < 90) f.red++;
+// 장면 색 배치 요약: 화면을 4×6칸으로 나눈 칸별 평균색 + 색상 분포(채도 높은 색 8가지, 무채색 밝기 4단계)
+function sig(d) {
+  const W = acv.width, H = acv.height, GX = 4, GY = 6, g = new Float32Array(GX * GY * 3), c = new Float32Array(GX * GY), h = new Float32Array(12);
+  let n = 0, dark = 0;
+  for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) {
+    const i = (y * W + x) * 4, r = d[i] / 255, gg = d[i + 1] / 255, b = d[i + 2] / 255;
+    const k = Math.min(GY - 1, y * GY / H | 0) * GX + Math.min(GX - 1, x * GX / W | 0);
+    g[k * 3] += r; g[k * 3 + 1] += gg; g[k * 3 + 2] += b; c[k]++;
+    const mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), sat = mx ? (mx - mn) / mx : 0, lum = r * .3 + gg * .59 + b * .11;
+    if (sat > .25 && mx > .2) {
+      let hu = mx === r ? (gg - b) / (mx - mn) : mx === gg ? 2 + (b - r) / (mx - mn) : 4 + (r - gg) / (mx - mn);
+      hu = (hu + 6) % 6; h[Math.min(7, hu / 6 * 8 | 0)]++;
+    } else h[8 + (lum < .25 ? 0 : lum < .55 ? 1 : lum < .8 ? 2 : 3)]++;
+    if (lum < .22) dark++;
+    n++;
   }
-  f.sky /= nTop; f.water /= nMid; f.sand /= nBot; f.green /= n; f.yellow /= n; f.bloom /= n; f.dark /= n; f.warm /= n; f.gray /= n; f.red /= n;
-  return f;
+  for (let k = 0; k < GX * GY; k++) for (let j = 0; j < 3; j++) g[k * 3 + j] /= Math.max(1, c[k]);
+  for (let k = 0; k < 12; k++) h[k] /= n;
+  return { g, h, dark: dark / n };
 }
-function sceneScores(f, cats) {
-  const c = x => Math.min(1, x);
-  const s = {
-    beach: c(f.sky * .6 + f.water * 1.6 + f.sand * 1.4), mountain: c(f.sky * .7 + f.green * .5) * (f.water > .15 ? .6 : 1),
-    park: c(f.green * 1.6 + f.sky * .25), flower: c(f.bloom * 4 + f.green * .5), tree: c(f.yellow * 3),
-    night: c((f.dark - .35) * 2.5), street: c(f.gray * .8 + f.sky * .2), cafe: c(f.warm * 1.5) * (f.sky > .2 ? .3 : 1),
-    shop: c(f.warm * .7) * (f.sky > .2 ? .3 : 1), hanok: c(f.warm * .5), subway: c(f.gray * .5) * (f.sky > .2 ? .4 : 1),
-    airport: c(f.gray * .4 + f.sky * .2), vending: 0, conv: c(f.gray * .3) * (f.sky > .2 ? .3 : 1), crossing: c(f.gray * .3 + f.sky * .2),
-  };
+function sigDist(a, b) {
+  let dg = 0, dh = 0;
+  for (let i = 0; i < a.g.length; i++) dg += (a.g[i] - b.g[i]) ** 2;
+  for (let i = 0; i < 12; i++) dh += Math.abs(a.h[i] - b.h[i]);
+  return .6 * Math.sqrt(dg / a.g.length) / .3 + .4 * dh / 2;
+}
+// 장면별 기준: 각 장소 샘플 그림의 색 배치. 실제 사진은 비슷한 배치(위 하늘, 아래 모래 등)일수록 점수가 높음
+const PROTO = {};
+function buildProtos() {
+  if (Object.keys(PROTO).length) return;
+  for (const sc of SCENES) {
+    const im = new Image();
+    im.onload = () => { actx.clearRect(0, 0, acv.width, acv.height); actx.drawImage(im, 0, 0, acv.width, acv.height); PROTO[sc.id] = sig(actx.getImageData(0, 0, acv.width, acv.height).data); };
+    im.src = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 120" width="${acv.width}" height="${acv.height}" preserveAspectRatio="xMidYMid slice">${sc.bg()}</svg>`);
+  }
+}
+// 장면 점수: 색 배치가 닮은 정도 + 사물 인식 모델이 본 것(예: seashore → 바닷가)
+function sceneScores(sg, cats) {
+  const s = {};
+  for (const sc of SCENES) { const P = PROTO[sc.id]; s[sc.id] = P ? Math.exp(-2.2 * sigDist(sg, P)) : 0; }
+  if (sg.dark > .45) s.night = (s.night || 0) + (sg.dark - .45);
   for (const { categoryName: nm, score: p } of cats || []) {
     const lb = (nm || '').toLowerCase();
     for (const [id, keys] of Object.entries(LABEL_SCENE)) if (keys.some(k => lb === k || lb.startsWith(k + ',') || lb.includes(k))) s[id] = (s[id] || 0) + p * 3;
@@ -1139,17 +1150,18 @@ function autoTick(t, B) {
   let cats = null;
   try {
     const d = grabFrame(S.P ? bodyBox(S.P, S.shot) : null);
-    const f = colorFeat(d);
+    const f = sig(d);
     if (A.cls) { try { cats = A.cls.classify(acv).classifications[0].categories; } catch (e) { A.clsMsg = String(e && e.message || e).slice(0, 80); } }
     const now = sceneScores(f, cats);
+    if (DBG) A.feat = Object.fromEntries(SCENES.map(z => [z.id, PROTO[z.id] ? 1 - sigDist(f, PROTO[z.id]) : 0]).sort((x, y) => y[1] - x[1]).slice(0, 4));
     const w = A.cur ? .15 : .45;   // 컷을 고른 뒤에는 배율이 바뀌어 배경이 덜 보이므로 장면 판단을 천천히 바꿈
     for (const k of Object.keys(now)) A.sc[k] = A.sc[k] == null ? now[k] : A.sc[k] * (1 - w) + now[k] * w;
-    A.feat = f; A.cats = cats; A.n++;
+    A.cats = cats; A.n++;
   } catch (e) { return; }
   A.list = rankShots();
   if (!A.list.length) return;
   const best = A.list[0];
-  if (!A.cur) { if (A.n >= 3 && (A.cls || A.clsErr || A.n >= 8)) applyAuto(best, 'first'); return; }
+  if (!A.cur) { if (A.n >= 3 && Object.keys(PROTO).length === SCENES.length && (A.cls || A.clsErr || A.n >= 8)) applyAuto(best, 'first'); return; }
   // 아빠가 맞추기 시작했거나 직접 넘긴 뒤에는 바꾸지 않음. 그 전에는 2번 연속 1등이 바뀌면 바꿈
   const busy = A.touched || (S.ev && S.ev.cue && S.ev.cue.st >= 1 && S.ev.cue.k !== 'find');
   if (busy || best.m === A.cur.m) { A.want = null; A.wantN = 0; markAuto(); return; }
@@ -1187,7 +1199,7 @@ function autoRelook() {
   if ($('#abName')) { $('#abName').textContent = '장면 보는 중'; $('#abSub').textContent = '딸과 배경을 함께 비춰 주세요'; }
 }
 function autoStart() {
-  A.on = true; autoRelook();
+  A.on = true; buildProtos(); autoRelook();
   document.body.classList.add('auto');
   $('#chipA').textContent = '자동 · 장면 보는 중'; $('#chipB').textContent = '딸과 배경을 함께 비춰 주세요';
   loadClassifier();
