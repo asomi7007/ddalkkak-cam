@@ -962,7 +962,7 @@ function simDraw() {
   if (A.on && A.simScene) {   // 자동: 샘플 장면과 앱이 본 장면 순위
     const top = Object.entries(A.sc).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([id, v]) => `${SCENES.find(z => z.id === id).name} ${Math.round(v * 100)}`).join(', ');
     $('#simRead').textContent += `\n샘플 장면: ${A.simScene.name} · 앱이 본 장면: ${top || '보는 중'}${A.cls ? '' : A.clsErr ? ' (색만)' : ' (모델 받는 중)'}`;
-    if (DBG && A.feat) $('#simRead').textContent += '\n' + Object.entries(A.feat).map(([k, v]) => k + ' ' + Math.round(v * 100)).join(' ') + '\n' + (A.cats || []).slice(0, 4).map(c => c.categoryName + ' ' + Math.round(c.score * 100)).join(', ');
+    if (DBG && A.feat) $('#simRead').textContent += '\n' + Object.entries(A.feat).map(([k, v]) => k + ' ' + Math.round(v * 100)).join(' ') + '\n' + (A.cats || []).slice(0, 4).map(c => c.categoryName + ' ' + Math.round(c.score * 100)).join(', ') + (A.clsMsg ? ' ERR ' + A.clsMsg : '') + (A.cats ? ' n' + A.cats.length : ' nocats');
   }
 }
 function simStart() {
@@ -1072,7 +1072,7 @@ function grabFrame(B) {
 }
 // 색 분포 점수(0~1): 위쪽 하늘, 가운데 물, 아래 모래·풀, 노란 잎, 꽃 색, 어두움, 따뜻한 실내색, 회색 도시
 function colorFeat(d) {
-  const W = acv.width, H = acv.height, f = { sky: 0, water: 0, sand: 0, green: 0, yellow: 0, bloom: 0, dark: 0, warm: 0, gray: 0 };
+  const W = acv.width, H = acv.height, f = { sky: 0, water: 0, sand: 0, green: 0, yellow: 0, bloom: 0, dark: 0, warm: 0, gray: 0, red: 0 };
   let n = 0, nTop = 0, nMid = 0, nBot = 0;
   for (let y = 0; y < H; y += 4) for (let x = 0; x < W; x += 4) {
     const i = (y * W + x) * 4, r = d[i], g = d[i + 1], b = d[i + 2], yy = y / H;
@@ -1087,8 +1087,9 @@ function colorFeat(d) {
     if ((r > 200 && b > 120 && g < 160 && sat > .3) || (r > 220 && g > 170 && b < 120 && yy > .55)) f.bloom++;
     if (r > g + 12 && g > b + 8 && lum > .2 && lum < .6 && sat > .2 && sat < .6) f.warm++;
     if (sat < .12 && lum > .3 && lum < .8) f.gray++;
+    if (r > 170 && g < 90 && b < 90) f.red++;
   }
-  f.sky /= nTop; f.water /= nMid; f.sand /= nBot; f.green /= n; f.yellow /= n; f.bloom /= n; f.dark /= n; f.warm /= n; f.gray /= n;
+  f.sky /= nTop; f.water /= nMid; f.sand /= nBot; f.green /= n; f.yellow /= n; f.bloom /= n; f.dark /= n; f.warm /= n; f.gray /= n; f.red /= n;
   return f;
 }
 function sceneScores(f, cats) {
@@ -1139,7 +1140,7 @@ function autoTick(t, B) {
   try {
     const d = grabFrame(S.P ? bodyBox(S.P, S.shot) : null);
     const f = colorFeat(d);
-    if (A.cls) { try { cats = A.cls.classify(acv).classifications[0].categories; } catch {} }
+    if (A.cls) { try { cats = A.cls.classify(acv).classifications[0].categories; } catch (e) { A.clsMsg = String(e && e.message || e).slice(0, 80); } }
     const now = sceneScores(f, cats);
     const w = A.cur ? .15 : .45;   // 컷을 고른 뒤에는 배율이 바뀌어 배경이 덜 보이므로 장면 판단을 천천히 바꿈
     for (const k of Object.keys(now)) A.sc[k] = A.sc[k] == null ? now[k] : A.sc[k] * (1 - w) + now[k] * w;
