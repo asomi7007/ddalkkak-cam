@@ -399,7 +399,7 @@ if (store.get('phone', null) == null) {
 const status = t => { $('#status').textContent = t; };
 $('#startBtn').onclick = async () => {
   const btn = $('#startBtn');
-  if (SIM) { S.facing = 'environment'; enterShoot(); simStart(); if (S.autoMode) autoStart(); else autoStop(); return; }
+  if (SIM) { S.facing = 'environment'; enterShoot(); simStart(); if (S.autoMode) { autoStart(); if (DBG && /sweep/.test(location.search)) autoSweep(); } else autoStop(); return; }
   btn.disabled = true;
   try { if (typeof DeviceMotionEvent !== 'undefined' && DeviceMotionEvent.requestPermission) await DeviceMotionEvent.requestPermission(); } catch {}
   addEventListener('devicemotion', onMotion);
@@ -1206,6 +1206,22 @@ $('#abMid').onclick = e => { e.stopPropagation(); if (!A.on) return; autoRelook(
     if (Math.abs(dx) > 45 && Math.abs(dx) > 1.6 * Math.abs(dy) && dt < 700) swipeAuto(dx < 0 ? 1 : -1);
   });
   vf.addEventListener('pointercancel', () => { sw = null; });
+}
+
+// 확인용: ?sim&dbg&sweep 이면 샘플 장면 15개를 차례로 보며 판단 결과를 화면 아래에 적음
+async function autoSweep() {
+  const out = document.createElement('pre'); out.id = 'dbgOut';
+  out.style.cssText = 'position:fixed;left:0;right:0;bottom:0;max-height:60vh;overflow:auto;background:#000c;color:#fff;font-size:10px;margin:0;padding:6px;z-index:99;white-space:pre-wrap';
+  document.body.appendChild(out);
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  while (!A.cls && !A.clsErr) await wait(300);
+  for (const sc of SCENES) {
+    A.simScene = sc; S.sim = { ...simAutoHome(), bg: simBg(sc) }; S.simHome = { ...S.sim }; S.simKey = 'auto/' + sc.id + '/' + S.phone; autoRelook();
+    await wait(2600);
+    const top = Object.entries(A.sc).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([id, v]) => id + ' ' + Math.round(v * 100)).join(',');
+    out.textContent += `${sc.id === (A.cur && A.cur.sc.id) ? 'OK ' : 'XX '}${sc.id} → ${A.cur ? A.cur.sc.id + '/' + A.cur.m.id : '-'} | ${top}\n  ${Object.entries(A.feat || {}).map(([k, v]) => k + Math.round(v * 100)).join(' ')}\n  ${(A.cats || []).slice(0, 5).map(c => c.categoryName + ' ' + Math.round(c.score * 100)).join(', ')}${A.clsMsg ? ' ERR ' + A.clsMsg : ''}\n`;
+  }
+  out.textContent += 'done';
 }
 
 // ───────── 시작 ─────────
