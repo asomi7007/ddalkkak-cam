@@ -1,41 +1,127 @@
-// 딸깍 · 앵글 가이드 카메라
+// 딸깍 · 앵글 가이드 카메라 (2차: 장소 → 컷 → 설정 → 촬영, 사람 실루엣 가이드)
 // 포즈 인식: MediaPipe Pose Landmarker (Apache-2.0)
 const TV = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3';
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
 
-// ───────── 구도 모드 ─────────
-// top/bottom: 화면 높이 대비 목표 위치(0=위, 1=아래), pitch: 카메라가 아래를 향하는 각도 범위(°, 음수=위를 향함)
-const MODES = [
-  { id:'sky',    name:'하늘 반',     h:'발목 높이', tip:'폰을 바닥 가까이 내리고 하늘을 넉넉히 담아요',        bot:'feet',  botLabel:'발끝', top:.36, bottom:.95, cx:.5,       pitch:[-32,-12], aspect:.30, horizon:.70, key:'하늘을 크게',   col:'#2f7bff' },
-  { id:'longleg',name:'롱다리 전신', h:'무릎 높이', tip:'폰을 무릎 높이로 내리고 위로 살짝 기울여요',           bot:'feet',  botLabel:'발끝', top:.08, bottom:.955,cx:.5,       pitch:[-18,-4],  aspect:.30, key:'발끝을 맨 아래', col:'#ff3b30' },
-  { id:'story',  name:'스토리 컷',   h:'허리 높이', tip:'딸을 한쪽 삼분할 선에 작게 두고 수평선을 맞춰요',       bot:'feet',  botLabel:'발끝', top:.30, bottom:.84, cx:'thirds', pitch:[-6,6],    aspect:.30, horizon:.62, key:'한쪽 + 수평선', col:'#ffd60a' },
-  { id:'back',   name:'뒷모습',      h:'가슴 높이', tip:'2배 줌으로 바다나 풍경을 보는 뒷모습을 담아요',          bot:'feet',  botLabel:'발끝', top:.22, bottom:.90, cx:'thirds', pitch:[-6,8],    aspect:.30, zoom:2, key:'2배 줌',      col:'#2f7bff' },
-  { id:'half',   name:'상반신',      h:'가슴 높이', tip:'눈을 위쪽 삼분할 선 근처에 두고 허리에서 잘라요',       bot:'hips',  botLabel:'허리', top:.10, bottom:.93, cx:.5,       pitch:[-2,12],   aspect:.75, key:'허리에서 자르기', col:'#ffd60a' },
-  { id:'close',  name:'클로즈업',    h:'눈높이 위', tip:'눈높이보다 살짝 위에서 내려다보듯 찍어요',               bot:'chest', botLabel:'가슴', top:.14, bottom:.92, cx:.5,       pitch:[2,16],    aspect:.95, key:'살짝 위에서',  col:'#ffd60a', dash:true },
+// ───────── 사람 실루엣(머리 끝 y=.4, 발끝 y=99.6, 가로 중심 0) ─────────
+const LEFT = [[-2.4,14],[-3.4,16.2],[-9,17.4],[-11.4,20.4],[-12.2,28],[-12.7,38],[-12.9,46.5],[-12.2,50.6],[-10.5,50.6],[-10.1,46],[-9.7,37],[-9.2,28.5],[-7.8,34],[-7.6,40],[-8.6,47],[-8.8,53],[-8.1,63],[-6.9,73],[-6.7,82],[-5.1,93.4],[-7,97.6],[-6.2,99.6],[-1.9,99.6],[-1.5,95.5],[-2.1,84],[-1.7,73],[-1.2,61],[0,55.5]];
+const BODY_D = (() => {
+  const P = LEFT.concat(LEFT.slice(0, -1).reverse().map(([x, y]) => [-x, y])), n = P.length, f = v => +v.toFixed(2);
+  let d = `M${f(P[0][0])} ${f(P[0][1])}`;
+  for (let i = 0; i < n; i++) {
+    const p0 = P[(i - 1 + n) % n], p1 = P[i], p2 = P[(i + 1) % n], p3 = P[(i + 2) % n];
+    d += `C${f(p1[0] + (p2[0] - p0[0]) / 6)} ${f(p1[1] + (p2[1] - p0[1]) / 6)} ${f(p2[0] - (p3[0] - p1[0]) / 6)} ${f(p2[1] - (p3[1] - p1[1]) / 6)} ${f(p2[0])} ${f(p2[1])}`;
+  }
+  return d + 'Z M-6.2 6.6a6.2 6.2 0 1 0 12.4 0a6.2 6.2 0 1 0-12.4 0Z';
+})();
+const BODY = new Path2D(BODY_D);
+const HEAD_Y = .4;
+const UNIT = { feet: 99.6, hips: 51, chest: 25.5 };     // 몸 부위의 실루엣 높이
+const LAB = { feet: '발끝', hips: '허리', chest: '가슴' };
+const CUT = { feet: 100.5, hips: 54, sit: 50, chest: 30 }; // 실루엣을 자르는 높이
+const STEP_M = .7, HEIGHT_M = 1.62;
+
+// ───────── 컷(구도) ─────────
+// top/bottom: 실루엣 머리 끝과 잘리는 선의 화면 높이(0=위, 1=아래), pitch: 카메라가 아래를 향하는 각도 범위(°, 음수=위를 향함)
+const HALF = { sil: 'hips', bot: 'hips', h: '눈높이', zoom: 1.2, top: .12, bottom: .94, cx: .5, pitch: [-4, 10] };
+const SHOTS = {
+  longleg: { name: '롱다리 전신', sil: 'feet', bot: 'feet', h: '무릎 높이', zoom: 1, top: .08, bottom: .96, cx: .5, pitch: [-18, -4], key: '발끝을 맨 아래 선에', pose: '몸을 45도 돌리고 한쪽 다리를 앞으로 내밀어요' },
+  wide:    { name: '풍경 속 전신', sil: 'feet', bot: 'feet', h: '가슴 높이', zoom: 1.5, top: .44, bottom: .90, cx: 'thirds', pitch: [-6, 8], key: '3걸음 뒤 + 1.5배', pose: '풍경 쪽을 바라보며 천천히 걸어요' },
+  sky:     { name: '하늘 반', sil: 'feet', bot: 'feet', h: '발목 높이', zoom: 1, top: .36, bottom: .95, cx: .5, pitch: [-32, -12], horizon: .70, key: '하늘을 크게', pose: '팔을 살짝 벌리고 하늘을 올려다봐요' },
+  story:   { name: '스토리 컷', sil: 'feet', bot: 'feet', h: '허리 높이', zoom: 1, top: .30, bottom: .84, cx: 'thirds', pitch: [-6, 6], horizon: .62, key: '한쪽 + 수평선', pose: '바다를 보며 옆으로 서요' },
+  back:    { name: '뒷모습', sil: 'feet', bot: 'feet', h: '가슴 높이', zoom: 2, top: .22, bottom: .90, cx: 'thirds', pitch: [-6, 8], key: '2배 줌', pose: '뒤돌아 풍경을 바라봐요' },
+  alley:   { name: '골목 반반', sil: 'feet', bot: 'feet', h: '가슴 높이', zoom: 1.5, top: .12, bottom: .95, cx: .27, pitch: [-6, 8], key: '한쪽 벽에 붙어 서기', pose: '벽에 어깨를 살짝 기대요' },
+  leaf:    { name: '잎 걸치기 2배', sil: 'feet', bot: 'feet', h: '쪼그려 앉은 허리 높이', zoom: 2, top: .14, bottom: .95, cx: .5, pitch: [-14, 2], key: '앞에 잎을 걸치기', pose: '나무 옆에서 잎을 하나 잡아요' },
+  half:    { ...HALF, name: '상반신', key: '허리에서 자르기', pose: '어깨를 45도 돌리고 턱을 살짝 당겨요' },
+  window:  { ...HALF, name: '창가 반신', cx: 'thirds', key: '창 쪽 빛 받기', pose: '창밖을 보며 턱을 살짝 들어요' },
+  night:   { ...HALF, name: '밤 반신', key: '야간 모드 끄고 플래시', pose: '가로등 불빛 쪽을 바라봐요' },
+  sit:     { name: '앉은 컷', sil: 'sit', bot: 'chest', h: '이마 높이', zoom: 1.5, top: .30, bottom: .93, cx: 'thirds', pitch: [2, 16], key: '머리 위 한 칸 비우기', pose: '테이블에 팔을 올리고 컵을 잡아요' },
+  close:   { name: '클로즈업', sil: 'chest', bot: 'chest', h: '눈보다 조금 위', zoom: 2, top: .14, bottom: .95, cx: .5, pitch: [2, 16], key: '살짝 위에서', pose: '아래를 보다가 눈만 들어 카메라를 봐요' },
+};
+for (const [id, s] of Object.entries(SHOTS)) s.id = id;
+
+// ───────── 장소 ─────────
+let uid = 0;
+const SCENES = [
+  { id: 'cafe', name: '카페', sub: '창가·테이블', shots: ['sit', 'window', 'close'], bg: () =>
+    `<rect width="90" height="120" fill="#7a5644"/><rect width="90" height="82" fill="#a3765c"/>
+     <rect x="50" y="12" width="32" height="48" rx="2" fill="#ffe6b5"/><path d="M66 12v48M50 36h32" stroke="#8b6248" stroke-width="2"/>
+     <path d="M22 0v18" stroke="#3a2a22"/><circle cx="22" cy="27" r="12" fill="#ffcf70" opacity=".22"/><path d="M14 26a8 8 0 0 1 16 0z" fill="#ffcf70"/>`,
+    fg: `<rect y="90" width="90" height="6" fill="#3d2a20"/><rect y="96" width="90" height="24" fill="#5a3d2f"/><rect x="62" y="82" width="8" height="8" rx="1.5" fill="#fff"/><path d="M70 84.5h2.5v3H70" fill="none" stroke="#fff" stroke-width="1.2"/>` },
+  { id: 'park', name: '숲·공원', sub: '나무·산책길', shots: ['longleg', 'wide', 'back'], bg: () => { const g = 'g' + (++uid); return (
+    `<defs><linearGradient id="${g}" x2="0" y2="1"><stop offset="0" stop-color="#93cdee"/><stop offset="1" stop-color="#e1f2f9"/></linearGradient></defs>
+     <rect width="90" height="70" fill="url(#${g})"/><rect y="62" width="90" height="58" fill="#6fae5f"/><path d="M40 62h10l26 58H14z" fill="#e2d2a6"/>
+     <g fill="#6b4a2e"><rect x="9" y="50" width="3" height="16"/><rect x="77" y="48" width="3" height="18"/><rect x="28" y="52" width="2" height="12"/></g>
+     <g fill="#3f8a4a"><circle cx="10" cy="42" r="13"/><circle cx="26" cy="44" r="9"/><circle cx="78" cy="38" r="14"/><circle cx="88" cy="52" r="9"/><circle cx="62" cy="50" r="7"/></g>`); } },
+  { id: 'street', name: '거리·골목', sub: '건물·길', shots: ['alley', 'longleg', 'half'], bg: () =>
+    `<rect width="90" height="120" fill="#f3d6bd"/><path d="M0 0h28l12 66H0z" fill="#8f817a"/><path d="M90 0H62L50 66h40z" fill="#a39189"/>
+     <g fill="#e9dccd" opacity=".8"><rect x="4" y="10" width="7" height="9"/><rect x="15" y="10" width="7" height="9"/><rect x="4" y="28" width="7" height="9"/><rect x="15" y="28" width="7" height="9"/><rect x="68" y="10" width="7" height="9"/><rect x="79" y="10" width="7" height="9"/><rect x="68" y="28" width="7" height="9"/><rect x="79" y="28" width="7" height="9"/></g>
+     <path d="M40 66h10l40 54H0z" fill="#6c6461"/><path d="M45 72v5M45 84v8M45 100v14" stroke="#f5e6a8" stroke-width="1.4"/>
+     <path d="M72 120V48" stroke="#333" stroke-width="1.4"/><circle cx="72" cy="47" r="2.6" fill="#ffe08a"/>` },
+  { id: 'beach', name: '바닷가·호수', sub: '하늘·수평선', shots: ['sky', 'story', 'back'], bg: () => { const g = 'g' + (++uid); return (
+    `<defs><linearGradient id="${g}" x2="0" y2="1"><stop offset="0" stop-color="#6fb7ea"/><stop offset="1" stop-color="#d9effb"/></linearGradient></defs>
+     <rect width="90" height="84" fill="url(#${g})"/><circle cx="70" cy="28" r="8" fill="#fff4c2"/><rect y="78" width="90" height="14" fill="#2f86c4"/>
+     <path d="M0 90q11-3 22 0t23 0t22 0t23 0v30H0z" fill="#ead7a9"/>`); } },
+  { id: 'tree', name: '은행나무·트리', sub: '노란 잎·앞 걸치기', shots: ['leaf', 'wide', 'close'], bg: () =>
+    `<rect width="90" height="120" fill="#fdf0c2"/><rect y="78" width="90" height="42" fill="#e3bf6a"/>
+     <g fill="#7a5a3a"><rect x="12" y="44" width="4" height="40"/><rect x="72" y="40" width="4" height="44"/></g>
+     <g fill="#f2c230"><circle cx="14" cy="32" r="16"/><circle cx="74" cy="28" r="17"/><circle cx="46" cy="48" r="9"/></g>
+     <g fill="#e9a91b"><circle cx="6" cy="40" r="8"/><circle cx="84" cy="38" r="8"/></g>
+     <g fill="#f2c230"><ellipse cx="30" cy="96" rx="2.6" ry="1.4"/><ellipse cx="60" cy="104" rx="2.6" ry="1.4"/><ellipse cx="20" cy="110" rx="2.6" ry="1.4"/><ellipse cx="78" cy="94" rx="2.6" ry="1.4"/></g>` },
+  { id: 'night', name: '밤거리', sub: '불빛·빛망울', shots: ['night', 'longleg', 'close'], bg: () =>
+    `<rect width="90" height="120" fill="#121833"/><g fill="#1f2850"><rect x="0" y="20" width="24" height="76"/><rect x="62" y="10" width="28" height="86"/><rect x="28" y="40" width="20" height="56"/></g>
+     <g fill="#ffd77a"><rect x="4" y="28" width="4" height="4"/><rect x="14" y="36" width="4" height="4"/><rect x="68" y="20" width="4" height="4"/><rect x="80" y="32" width="4" height="4"/><rect x="34" y="50" width="4" height="4"/><rect x="72" y="50" width="4" height="4"/></g>
+     <g opacity=".4"><circle cx="20" cy="70" r="6" fill="#ff8fb1"/><circle cx="70" cy="66" r="7" fill="#ffd77a"/><circle cx="50" cy="30" r="4" fill="#8fd3ff"/><circle cx="82" cy="80" r="5" fill="#ffb36b"/></g>
+     <rect y="96" width="90" height="24" fill="#0a0e22"/>` },
 ];
+
+// 카드 안 실루엣 (90×120 기준)
+function silSvg(cx, top, s, cut, attrs) {
+  const id = 'c' + (++uid);
+  return `<g transform="translate(${cx} ${top}) scale(${s}) translate(0 ${-HEAD_Y})"><clipPath id="${id}"><rect x="-40" y="-2" width="80" height="${cut + 2}"/></clipPath>`
+    + `<path d="${BODY_D}" clip-path="url(#${id})" vector-effect="non-scaling-stroke" ${attrs}/></g>`;
+}
+function targetOf(m, side) {
+  const cx = m.cx === 'thirds' ? (side ?? 1 / 3) : m.cx;
+  const s = (m.bottom - m.top) / (CUT[m.sil] - HEAD_Y);
+  return { cx, top: m.top, s, mb: m.top + (UNIT[m.bot] - HEAD_Y) * s, cut: CUT[m.sil] };
+}
+function sceneCard(sc) {
+  return `<svg viewBox="0 0 90 120">${sc.bg()}${silSvg(45, 24, .62, CUT.feet, 'fill="#fff" fill-opacity=".92"')}${sc.fg || ''}</svg>`;
+}
+function shotCard(sc, m, big) {
+  const T = targetOf(m, 2 / 3);
+  const gx = [30, 60].map(x => `<path d="M${x} 0V120"/>`).join('') + [40, 80].map(y => `<path d="M0 ${y}H90"/>`).join('');
+  const bl = T.mb * 120, sw = 26 * T.s * 120;
+  const hz = m.horizon != null ? `<path d="M0 ${m.horizon * 120}H90" stroke="#fff" stroke-width="1.2" stroke-dasharray="3 2"/>` : '';
+  return `<svg viewBox="0 0 90 120">${sc.bg()}<rect width="90" height="120" fill="#000" opacity=".18"/><g stroke="rgba(255,255,255,.45)" stroke-width=".6">${gx}</g>${hz}`
+    + silSvg(T.cx * 90, T.top * 120, T.s * 120, T.cut, `fill="#fff" fill-opacity=".55" stroke="#fff" stroke-width="${big ? 2.4 : 1.8}" stroke-dasharray="${big ? '6 4' : '4 3'}"`)
+    + (m.sil === 'sit' ? sc.fg || '' : '')
+    + `<path d="M${Math.max(2, T.cx * 90 - sw)} ${bl}H${Math.min(88, T.cx * 90 + sw)}" stroke="#ff3b30" stroke-width="1.6" stroke-dasharray="3 2"/></svg>`;
+}
+function svgUrl(svg) { return `url("data:image/svg+xml,${encodeURIComponent(svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice" '))}")`; }
 
 // ───────── DOM ─────────
 const $ = s => document.querySelector(s);
 const video = $('#video'), cv = $('#ov'), ctx = cv.getContext('2d');
 const vf = $('#vf'), wrap = $('#vfWrap');
 const cueEl = $('#cue'), cueT = $('#cueT'), cueS = $('#cueS'), cueIc = cueEl.querySelector('.ic');
-const edges = { left:$('#eL'), right:$('#eR'), up:$('#eU'), down:$('#eD') };
-const zc = $('#zc'), hc = $('#hc'), rc = $('#rc'), tg = $('#tg'), tgDot = tg.querySelector('.dot'), tgBand = tg.querySelector('.band');
+const edges = { left: $('#eL'), right: $('#eR'), up: $('#eU'), down: $('#eD') };
+const hc = $('#hc'), rc = $('#rc'), tg = $('#tg'), tgDot = tg.querySelector('.dot'), tgBand = tg.querySelector('.band');
 const ring = $('#ring'), shutter = $('#shutter');
+const RING = 226.2;
 const ARROW = '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 24h30M26 12l12 12-12 12"/></svg>';
 for (const e of Object.values(edges)) e.innerHTML = '<i>' + ARROW + '</i>';
-
+const sv = (p, w = 2.8) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
 const ICONS = {
-  person:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="6" r="3"/><path d="M12 9v7M8 21l4-5 4 5M7 12h10"/></svg>',
-  out:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
-  in:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>',
-  left:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>',
-  right:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
-  up:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
-  down:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg>',
-  phone:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/></svg>',
-  roll:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 14a7 7 0 1 0 2-6"/><path d="M4 4v5h5"/></svg>',
-  ok:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  person: sv('<circle cx="12" cy="5.5" r="3"/><path d="M12 9v7M8 21l4-5 4 5M7 12h10"/>', 2.4),
+  out: sv('<path d="M6 4l6 6 6-6M6 12l6 6 6-6"/>', 3),     // 뒤로(아래로 흐름)
+  in: sv('<path d="M6 12l6-6 6 6M6 20l6-6 6 6"/>', 3),      // 앞으로(위로 흐름)
+  left: sv('<path d="M19 12H5M11 6l-6 6 6 6"/>'), right: sv('<path d="M5 12h14M13 6l6 6-6 6"/>'),
+  up: sv('<path d="M12 19V5M6 11l6-6 6 6"/>'), down: sv('<path d="M12 5v14M6 13l6 6 6-6"/>'),
+  phone: sv('<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/>', 2.4),
+  roll: sv('<path d="M5 14a7 7 0 1 0 2-6"/><path d="M4 4v5h5"/>', 2.6),
+  ok: sv('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 3),
 };
 
 // ───────── 상태 ─────────
@@ -44,37 +130,116 @@ const store = {
   set(k, v) { try { localStorage.setItem('dk.' + k, JSON.stringify(v)); } catch {} },
 };
 const S = {
-  mode: MODES.findIndex(m => m.id === store.get('mode', 'longleg')),
+  scene: SCENES.find(s => s.id === store.get('scene', 'park')) || SCENES[1],
+  shot: SHOTS[store.get('shot2', 'longleg')] || SHOTS.longleg,
+  zoomWant: store.get('zoomWant', null),
   ar: store.get('ar', '9:16'), grid: store.get('grid', true), voice: store.get('voice', false), auto: store.get('auto', false),
-  facing: 'environment', stream: null, track: null, zoomCaps: null, zoom: 1, autoZoomed: false,
-  landmarker: null, lastDetect: 0, lastSeen: 0,
-  P: null,               // 스무딩된 인물 정보(프레임 좌표 0~1)
-  rawLm: null,           // 화면 좌표로 바꾼 랜드마크
-  D: null, Dv: null,     // 화면에 그리는 가이드 박스와 속도(스프링)
-  thirdsSide: 1/3,
-  grav: null, motionSeen: false,
-  ev: null, shown: null, shownK: null, pendK: null, pendSince: 0, scoreS: 0, Ts: null, arw: null, okSince: 0, lastShot: 0, lastSpeak: 0, lastSpoken: '', cueKey: '',
-  shots: [], cur: -1, cw: 0, ch: 0, dpr: 1,
+  facing: store.get('facing', 'environment'), stream: null, track: null, zoomCaps: null, zoom: 1,
+  landmarker: null, lastDetect: 0, lastSeen: 0, P: null, screen: '',
+  D: null, Dv: null, Bs: null, thirdsSide: 1 / 3, grav: null, motionSeen: false,
+  ev: null, shown: null, shownK: null, shownSt: 0, pendK: null, pendSince: 0, scoreS: 0, okSince: 0, lastShot: 0,
+  lastSpeak: 0, lastSpoken: '', cueKey: '', distSteps: null,
+  shots: [], cur: -1, cw: 0, ch: 0, dpr: 1, looping: false, preview: false,
 };
-if (S.mode < 0) S.mode = 1;
 
-// ───────── 레이아웃 ─────────
+// ───────── 화면 전환 ─────────
+function go(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
+  S.screen = id;
+  if (id === 'shoot') { layout(); resetGuide(); }
+}
+
+// 1단계: 장소
+$('#scenes').innerHTML = SCENES.map((sc, i) => `<button class="card" data-i="${i}">${sceneCard(sc)}<div class="lb"><b>${sc.name}</b><small>${sc.sub}</small></div></button>`).join('');
+$('#scenes').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  S.scene = SCENES[+b.dataset.i]; store.set('scene', S.scene.id);
+  buildShots(); go('sShot');
+};
+function buildShots() {
+  const sc = S.scene;
+  $('#shotTitle').textContent = `${sc.name}에서 어떤 컷?`;
+  $('#shots').innerHTML = sc.shots.map(id => { const m = SHOTS[id]; return `<button class="card${m === S.shot ? ' on' : ''}" data-id="${id}">${shotCard(sc, m)}<span class="zb">${m.zoom}×</span><div class="lb"><b>${m.name}</b><small>폰은 ${m.h}<br>${m.key}</small></div></button>`; }).join('');
+}
+$('#shots').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  S.shot = SHOTS[b.dataset.id]; store.set('shot2', S.shot.id);
+  S.zoomWant = S.shot.zoom; store.set('zoomWant', S.zoomWant);
+  buildSetup(); go('sSet');
+};
+$('#shotBack').onclick = () => go('sScene');
+
+// 2단계: 카메라 설정
+const ZOOMS = [1, 1.2, 1.5, 2, 3];
+const fmtZ = v => (Math.round(v * 10) / 10) + '×';
+function seg(el, items, cur, on) {
+  el.innerHTML = items.map(([v, t, rec]) => `<button data-v="${v}" class="${String(v) === String(cur) ? 'on' : ''}${rec ? ' rec' : ''}">${t}</button>`).join('');
+  el.onclick = e => { const b = e.target.closest('button'); if (b) { on(b.dataset.v); buildSetup(); } };
+}
+function buildSetup() {
+  const m = S.shot, sc = S.scene;
+  $('#setPv').innerHTML = `<div class="card">${shotCard(sc, m, true)}</div><div><span style="opacity:.7;font-weight:700">${sc.name}</span><b>${m.name}</b><span class="key">${m.key}</span>`
+    + `<div class="tipl"><em>아빠</em> 폰을 ${m.h}로 맞춰요.<br><em>딸</em> ${m.pose}.</div></div>`;
+  if (S.zoomWant == null) S.zoomWant = m.zoom;
+  seg($('#segZoom'), ZOOMS.map(z => [z, fmtZ(z), z === m.zoom]), S.zoomWant, v => { S.zoomWant = +v; store.set('zoomWant', S.zoomWant); });
+  seg($('#segAr'), [['9:16', '9:16'], ['3:4', '3:4'], ['1:1', '1:1']], S.ar, v => { S.ar = v; store.set('ar', v); });
+  seg($('#segCam'), [['environment', '후면'], ['user', '전면(셀카)']], S.facing, v => { S.facing = v; store.set('facing', v); });
+  const opt = $('#segOpt');
+  opt.innerHTML = [['grid', '격자'], ['voice', '음성 안내'], ['auto', '자동 촬영']].map(([k, t]) => `<button data-k="${k}" class="${S[k] ? 'on' : ''}">${t}</button>`).join('');
+  opt.onclick = e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.k; S[k] = !S[k]; store.set(k, S[k]); b.classList.toggle('on', S[k]); };
+}
+$('#setBack').onclick = () => { buildShots(); go('sShot'); };
+const status = t => { $('#status').textContent = t; };
+$('#startBtn').onclick = async () => {
+  const btn = $('#startBtn'); btn.disabled = true;
+  try { if (typeof DeviceMotionEvent !== 'undefined' && DeviceMotionEvent.requestPermission) await DeviceMotionEvent.requestPermission(); } catch {}
+  addEventListener('devicemotion', onMotion);
+  try {
+    status('카메라를 켜는 중이에요');
+    const want = S.facing;
+    if (!S.stream || S.streamFacing !== want) await startCamera();
+  } catch (e) {
+    btn.disabled = false;
+    status(location.protocol !== 'https:' && location.hostname !== 'localhost' ? 'https 주소에서만 카메라를 쓸 수 있어요' : '카메라 권한을 허용해 주세요. 주소창 왼쪽 자물쇠에서 바꿀 수 있어요');
+    return;
+  }
+  btn.disabled = false; status('');
+  enterShoot();
+  await applyWantedZoom();
+  if (!S.landmarker && !S.loadingModel) {
+    S.loadingModel = true;
+    try { await loadModel(t => { cueT.textContent = t; }); }
+    catch (e) { S.modelErr = '인물 인식을 불러오지 못했어요'; toast('인물 인식을 불러오지 못했어요. 인터넷 연결을 확인해 주세요'); }
+  }
+  try { await screen.orientation?.lock?.('portrait'); } catch {}
+};
+function enterShoot() {
+  const m = S.shot;
+  $('#chipA').textContent = `${S.scene.name} · ${m.name}`;
+  $('#chipB').textContent = m.key;
+  go('shoot');
+  if (!S.looping) { S.looping = true; requestAnimationFrame(loop); }
+}
+$('#shotChip').onclick = () => go('sScene');
+$('#setChip').onclick = () => { buildSetup(); go('sSet'); };
+
+// ───────── 촬영 화면 레이아웃: 뷰파인더를 최대한 크게 ─────────
 function arNum() { const [a, b] = S.ar.split(':').map(Number); return a / b; }
 function layout() {
   const r = wrap.getBoundingClientRect();
+  if (!r.width) return;
   const ar = arNum();
-  let w = r.width - 12, h = w / ar;
+  let w = r.width - 6, h = w / ar;
   if (h > r.height - 4) { h = r.height - 4; w = h * ar; }
   vf.style.width = w + 'px'; vf.style.height = h + 'px';
   S.cw = w; S.ch = h; S.dpr = Math.min(devicePixelRatio || 1, 2.5);
   cv.width = Math.round(w * S.dpr); cv.height = Math.round(h * S.dpr);
-  S.D = null;
 }
-addEventListener('resize', layout);
+addEventListener('resize', () => { if (S.screen === 'shoot') layout(); });
+function resetGuide() { S.D = null; S.Bs = null; S.okSince = 0; S.cueKey = ''; S.shownK = null; S.shownSt = 0; S.pendK = null; S.distSteps = null; }
 
-// 비디오 → 화면(object-fit: cover) 매핑
 function coverMap() {
-  const vw = video.videoWidth || 1, vh = video.videoHeight || 1;
+  const vw = video.videoWidth || S.cw || 1, vh = video.videoHeight || S.ch || 1;
   const sc = Math.max(S.cw / vw, S.ch / vh);
   return { sc, ox: (S.cw - vw * sc) / 2, oy: (S.ch - vh * sc) / 2, vw, vh };
 }
@@ -84,68 +249,22 @@ function toFrame(lm, m) {
   if (S.facing === 'user') x = 1 - x;
   return { x, y, v: lm.visibility ?? 1 };
 }
-
-// ───────── UI 구성 ─────────
-const modesEl = $('#modes');
-function diagram(m) {
-  const W = 44, H = 70, cx = (m.cx === 'thirds' ? 1 / 3 : m.cx) * W;
-  const zy = m.top * H, zh = (m.bottom - m.top) * H, zw = Math.max(10, Math.min(W * .86, zh * m.aspect * 1.25));
-  const zx = Math.max(1.5, Math.min(W - zw - 1.5, cx - zw / 2)), pc = zx + zw / 2;
-  const r = Math.max(2.4, Math.min(zw * .2, zh * .11));
-  const g = [W / 3, 2 * W / 3].map(x => `<path d="M${x} 0V${H}"/>`).join('') + [H / 3, 2 * H / 3].map(y => `<path d="M0 ${y}H${W}"/>`).join('');
-  const hz = m.horizon != null ? `<path d="M0 ${m.horizon * H}H${W}" stroke="#fff" stroke-width="1.4" stroke-dasharray="3 2"/>` : '';
-  return `<svg viewBox="0 0 ${W} ${H}"><rect x=".5" y=".5" width="${W - 1}" height="${H - 1}" rx="6" fill="rgba(255,255,255,.06)" stroke="rgba(255,255,255,.35)"/>`
-    + `<g stroke="rgba(255,255,255,.28)" stroke-width=".8">${g}</g>${hz}`
-    + `<rect x="${zx}" y="${zy}" width="${zw}" height="${zh}" rx="3" fill="${m.col}" fill-opacity=".38" stroke="${m.col}" stroke-width="1.6" ${m.dash ? 'stroke-dasharray="3 2"' : ''}/>`
-    + `<circle cx="${pc}" cy="${zy + r + 1.2}" r="${r}" fill="#fff"/><rect x="${pc - r * .85}" y="${zy + 2 * r + 2}" width="${r * 1.7}" height="${Math.max(2, zh - 2 * r - 3)}" rx="${r * .8}" fill="#fff"/></svg>`;
+// 화면 세로 화각의 절반(라디안): 1배 약 66°, 화면 비율로 잘린 만큼과 줌을 반영
+function halfFov() {
+  const mp = coverMap();
+  const frac = S.ch / (mp.vh * mp.sc);
+  return Math.atan(Math.tan(33 * Math.PI / 180) * frac / (S.zoom || 1));
 }
-modesEl.innerHTML = MODES.map((m, i) => `<button class="mc" data-i="${i}">${diagram(m)}<b>${m.name}</b><small>${m.h}</small></button>`).join('');
-modesEl.addEventListener('click', e => { const b = e.target.closest('button'); if (b) setMode(+b.dataset.i); });
-let snapT, progScrollUntil = 0;
-modesEl.addEventListener('scroll', () => {
-  clearTimeout(snapT);
-  if (performance.now() < progScrollUntil) return;
-  snapT = setTimeout(() => {
-    const c = modesEl.getBoundingClientRect(), mid = c.left + c.width / 2;
-    let best = S.mode, bd = 1e9;
-    modesEl.querySelectorAll('button').forEach((b, i) => { const r = b.getBoundingClientRect(); const d = Math.abs(r.left + r.width / 2 - mid); if (d < bd) { bd = d; best = i; } });
-    if (best !== S.mode) setMode(best, true);
-  }, 120);
-}, { passive: true });
-
-function setMode(i, fromScroll) {
-  S.mode = i; store.set('mode', MODES[i].id);
-  const m = MODES[i];
-  modesEl.querySelectorAll('button').forEach((b, j) => b.classList.toggle('on', j === i));
-  if (!fromScroll) progScrollUntil = performance.now() + 700, modesEl.children[i].scrollIntoView({ inline: 'center', behavior: 'smooth', block: 'nearest' });
-  const stk = $('#stk'); stk.classList.add('hide');
-  setTimeout(() => { $('#stkA').textContent = m.name; $('#stkB').textContent = m.key; stk.classList.remove('hide'); }, 220);
-  S.D = null; S.Ts = null; S.arw = null; S.okSince = 0; S.cueKey = ''; S.shownK = null; S.pendK = null;
-  if (m.zoom && S.zoomCaps && S.zoomCaps.max >= m.zoom) { setZoom(m.zoom); S.autoZoomed = true; toast(`${m.zoom}배 줌으로 바꿨어요`); }
-  else if (S.autoZoomed) { setZoom(1); S.autoZoomed = false; }
-  markZoom();
-  if (navigator.vibrate) navigator.vibrate(8);
-}
-
-function syncTools() {
-  $('#btnAr').textContent = S.ar;
-  $('#btnGrid').classList.toggle('on', S.grid);
-  $('#btnVoice').classList.toggle('on', S.voice);
-  $('#btnAuto').classList.toggle('on', S.auto);
-}
-$('#btnAr').onclick = () => { S.ar = S.ar === '9:16' ? '3:4' : S.ar === '3:4' ? '1:1' : '9:16'; store.set('ar', S.ar); syncTools(); layout(); toast(`화면 비율 ${S.ar}`); };
-$('#btnGrid').onclick = () => { S.grid = !S.grid; store.set('grid', S.grid); syncTools(); };
-$('#btnVoice').onclick = () => { S.voice = !S.voice; store.set('voice', S.voice); syncTools(); toast(S.voice ? '음성 안내를 켰어요' : '음성 안내를 껐어요'); if (S.voice) speak('음성 안내를 시작할게요', true); };
-$('#btnAuto').onclick = () => { S.auto = !S.auto; store.set('auto', S.auto); syncTools(); toast(S.auto ? '구도가 맞으면 자동으로 찍어요' : '자동 촬영을 껐어요'); };
 
 let toastT;
-function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 1800); }
+function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 2000); }
 
 // ───────── 카메라 ─────────
 async function startCamera() {
   if (S.stream) S.stream.getTracks().forEach(t => t.stop());
   const cons = { audio: false, video: { facingMode: { ideal: S.facing }, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } } };
   S.stream = await navigator.mediaDevices.getUserMedia(cons);
+  S.streamFacing = S.facing;
   video.srcObject = S.stream;
   video.classList.toggle('mirror', S.facing === 'user');
   await video.play().catch(() => {});
@@ -154,32 +273,35 @@ async function startCamera() {
   S.zoomCaps = null; S.zoom = 1;
   try { const c = S.track.getCapabilities?.(); if (c && c.zoom) S.zoomCaps = c.zoom; } catch {}
   try { const s = S.track.getSettings?.(); if (s && s.zoom) S.zoom = s.zoom; } catch {}
-  buildZoom();
-  S.D = null;
-}
-function buildZoom() {
-  const z = $('#zoom');
-  if (!S.zoomCaps) { z.innerHTML = ''; return; }
-  const { min, max } = S.zoomCaps;
-  const vals = [min < 1 ? min : null, 1, 2, 3, 5].filter(v => v != null && v >= min - 1e-6 && v <= max + 1e-6);
-  z.innerHTML = vals.map(v => `<button data-z="${v}">${v < 1 ? (+v.toFixed(1)).toString().replace(/^0/, '') : v}×</button>`).join('');
-  z.querySelectorAll('button').forEach(b => b.onclick = () => { S.autoZoomed = false; setZoom(+b.dataset.z); });
   markZoom();
 }
-function markZoom() {
-  const want = MODES[S.mode].zoom;
-  $('#zoom').querySelectorAll('button').forEach(b => {
-    b.classList.toggle('on', Math.abs(+b.dataset.z - S.zoom) < .05);
-    b.classList.toggle('hint', !!want && Math.abs(+b.dataset.z - want) < .05 && Math.abs(S.zoom - want) > .05); // 눌러야 할 줌 버튼에 빨간 원
-  });
+function zoomList() {
+  if (!S.zoomCaps) return [1];
+  const { min, max } = S.zoomCaps;
+  return ZOOMS.filter(v => v >= min - 1e-6 && v <= max + 1e-6);
 }
 async function setZoom(v) {
-  if (!S.track || !S.zoomCaps) return;
-  try { await S.track.applyConstraints({ advanced: [{ zoom: v }] }); S.zoom = v; markZoom(); } catch {}
+  if (!S.track || !S.zoomCaps) return false;
+  v = Math.max(S.zoomCaps.min, Math.min(S.zoomCaps.max, v));
+  try { await S.track.applyConstraints({ advanced: [{ zoom: v }] }); S.zoom = v; markZoom(); return true; } catch { return false; }
 }
+async function applyWantedZoom() {
+  const want = S.zoomWant ?? S.shot.zoom;
+  if (Math.abs(want - S.zoom) < .05) return;
+  if (!S.zoomCaps) { if (want > 1) toast(`이 폰은 화면 줌을 지원하지 않아요. ${fmtZ(want)} 대신 한 걸음 더 다가가요`); return; }
+  await setZoom(want);
+  if (Math.abs(want - S.zoom) > .05) toast(`${fmtZ(want)}이 안 돼서 ${fmtZ(S.zoom)}로 맞췄어요`);
+}
+function markZoom() { $('#zoomChip').textContent = fmtZ(S.zoom); }
+$('#zoomChip').onclick = async () => {
+  const L = zoomList();
+  if (L.length < 2) { toast('이 폰은 화면 줌을 지원하지 않아요'); return; }
+  const i = L.findIndex(v => Math.abs(v - S.zoom) < .05);
+  await setZoom(L[(i + 1) % L.length]);
+};
 $('#flip').onclick = async () => {
-  S.facing = S.facing === 'environment' ? 'user' : 'environment';
-  try { await startCamera(); } catch (e) { toast('카메라를 바꾸지 못했어요'); }
+  S.facing = S.facing === 'environment' ? 'user' : 'environment'; store.set('facing', S.facing);
+  try { await startCamera(); await applyWantedZoom(); resetGuide(); } catch (e) { toast('카메라를 바꾸지 못했어요'); }
 };
 
 // ───────── 기울기 센서 ─────────
@@ -194,19 +316,16 @@ function onMotion(e) {
 function attitude() {
   if (!S.grav) return null;
   const { x, y, z } = S.grav, g = Math.hypot(x, y, z) || 9.8;
-  const down = Math.asin(Math.max(-1, Math.min(1, z / g))) * 180 / Math.PI; // +: 카메라가 아래를 향함
-  const roll = Math.atan2(-x, y) * 180 / Math.PI;                              // +: 시계 방향으로 기울어짐
-  return { down, roll };
+  return { down: Math.asin(Math.max(-1, Math.min(1, z / g))) * 180 / Math.PI, roll: Math.atan2(-x, y) * 180 / Math.PI };
 }
 
 // ───────── 포즈 모델 ─────────
-async function loadModel(status) {
-  status('인물 인식 모델을 불러오는 중이에요');
+async function loadModel(st) {
+  st('인물 인식 모델을 불러오는 중이에요');
   const { FilesetResolver, PoseLandmarker } = await import(`${TV}/vision_bundle.mjs`);
   const files = await FilesetResolver.forVisionTasks(`${TV}/wasm`);
   const mk = delegate => PoseLandmarker.createFromOptions(files, {
-    baseOptions: { modelAssetPath: MODEL, delegate },
-    runningMode: 'VIDEO', numPoses: 1,
+    baseOptions: { modelAssetPath: MODEL, delegate }, runningMode: 'VIDEO', numPoses: 1,
     minPoseDetectionConfidence: .5, minPosePresenceConfidence: .5, minTrackingConfidence: .5,
   });
   try { S.landmarker = await mk('GPU'); } catch { S.landmarker = await mk('CPU'); }
@@ -218,324 +337,248 @@ const inF = (p, t = .5) => vis(p, t) && p.x > -.01 && p.x < 1.01 && p.y > -.01 &
 function extract(L) {
   const sL = L[11], sR = L[12];
   if (!vis(sL, .4) || !vis(sR, .4)) return null;
-  const ARx = S.cw / S.ch; // x단위 → y단위 변환 비율
+  const ARx = S.cw / S.ch;
   const sMid = { x: (sL.x + sR.x) / 2, y: (sL.y + sR.y) / 2 };
-  const sW = Math.hypot((sL.x - sR.x) * ARx, sL.y - sR.y); // y단위
-  const eyes = [L[2], L[5]].filter(p => vis(p, .5));
-  const ears = [L[7], L[8]].filter(p => vis(p, .4));
-  let top, faceBox = null;
-  if (eyes.length) {
-    const eyeY = eyes.reduce((s, p) => s + p.y, 0) / eyes.length;
-    top = eyeY - 0.68 * Math.max(sMid.y - eyeY, sW * .3);
-  } else if (ears.length) {
-    const earY = ears.reduce((s, p) => s + p.y, 0) / ears.length;
-    top = earY - 0.72 * Math.max(sMid.y - earY, sW * .3);
-  } else {
-    top = sMid.y - 0.95 * sW;
-  }
-  const headPts = [L[0], L[2], L[5], L[7], L[8]].filter(p => vis(p, .5));
-  if (headPts.length >= 3) {
-    const xs = headPts.map(p => p.x), ys = headPts.map(p => p.y);
-    const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2 + .06 * (sMid.y - top);
-    const s = Math.max((Math.max(...xs) - Math.min(...xs)) * ARx * 1.6, (sMid.y - top) * .62);
-    faceBox = { cx, cy, s };
-  }
+  const sW = Math.hypot((sL.x - sR.x) * ARx, sL.y - sR.y);
+  const eyes = [L[2], L[5]].filter(p => vis(p, .5)), ears = [L[7], L[8]].filter(p => vis(p, .4));
+  let top;
+  if (eyes.length) { const eyeY = eyes.reduce((s, p) => s + p.y, 0) / eyes.length; top = eyeY - 0.68 * Math.max(sMid.y - eyeY, sW * .3); }
+  else if (ears.length) { const earY = ears.reduce((s, p) => s + p.y, 0) / ears.length; top = earY - 0.72 * Math.max(sMid.y - earY, sW * .3); }
+  else top = sMid.y - 0.95 * sW;
   const hips = [L[23], L[24]].filter(p => vis(p, .4));
   const hipY = hips.length ? hips.reduce((s, p) => s + p.y, 0) / hips.length : sMid.y + sW * 1.4;
-  const feetIdx = [27, 28, 29, 30, 31, 32];
-  const feetPts = feetIdx.map(i => L[i]).filter(p => vis(p, .35));
-  const anklesIn = [L[27], L[28]].some(p => inF(p, .35)) && feetPts.every(p => p.y < 1.0);
+  const feetPts = [27, 28, 29, 30, 31, 32].map(i => L[i]).filter(p => vis(p, .35));
+  const feetIn = [L[27], L[28]].some(p => inF(p, .35)) && feetPts.every(p => p.y < 1.0);
   const feetY = feetPts.length ? Math.max(...feetPts.map(p => p.y)) + .008 : hipY + (hipY - sMid.y) * 1.9;
   const chestY = sMid.y + 0.45 * (sMid.y - top);
-  const xsAll = [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28].map(i => L[i]).filter(p => vis(p, .5)).map(p => p.x);
-  const xmin = Math.min(...xsAll), xmax = Math.max(...xsAll);
-  const torsoX = hips.length ? (sMid.x + hips.reduce((s, p) => s + p.x, 0) / hips.length) / 2 : sMid.x;
-  return {
-    top, hipY, feetY, chestY, faceBox,
-    feetIn: anklesIn, hipsIn: hips.some(p => inF(p, .4)), chestIn: sL.y < .99 && sR.y < .99,
-    w: Math.max((xmax - xmin) * 1.15, sW / ARx * 1.2), cx: torsoX,
-  };
+  const cx = hips.length ? (sMid.x + hips.reduce((s, p) => s + p.x, 0) / hips.length) / 2 : sMid.x;
+  return { top, hipY, feetY, chestY, cx, feetIn, hipsIn: hips.some(p => inF(p, .4)), chestIn: sL.y < .99 && sR.y < .99 };
 }
 function smooth(prev, cur, a) {
   if (!prev) return { ...cur };
   const o = { ...cur };
-  for (const k of ['top', 'hipY', 'feetY', 'chestY', 'w', 'cx']) o[k] = prev[k] + (cur[k] - prev[k]) * a;
-  if (cur.faceBox && prev.faceBox) o.faceBox = { cx: prev.faceBox.cx + (cur.faceBox.cx - prev.faceBox.cx) * a, cy: prev.faceBox.cy + (cur.faceBox.cy - prev.faceBox.cy) * a, s: prev.faceBox.s + (cur.faceBox.s - prev.faceBox.s) * a };
+  for (const k of ['top', 'hipY', 'feetY', 'chestY', 'cx']) o[k] = prev[k] + (cur[k] - prev[k]) * a;
   return o;
 }
+// 화면에 보이는 가장 아래 부위로 크기(실루엣 단위당 화면 높이)를 잰다
 function bodyBox(P, m) {
-  const bottom = m.bot === 'feet' ? P.feetY : m.bot === 'hips' ? P.hipY : P.chestY;
-  const visible = m.bot === 'feet' ? P.feetIn : m.bot === 'hips' ? P.hipsIn : P.chestIn;
-  return { top: P.top, bottom, cx: P.cx, w: P.w, visible };
+  const parts = [['feet', P.feetY, P.feetIn], ['hips', P.hipY, P.hipsIn], ['chest', P.chestY, P.chestIn]];
+  const want = parts.find(p => p[0] === m.bot);
+  const use = want[2] ? want : parts.find(p => p[2] && UNIT[p[0]] <= UNIT[m.bot] + 1) || parts.find(p => p[2]) || want;
+  const s = Math.max(.0005, (use[1] - P.top) / (UNIT[use[0]] - HEAD_Y));
+  return { top: P.top, s, bottom: P.top + (UNIT[m.bot] - HEAD_Y) * s, cx: P.cx, visible: want[2] };
 }
-
-// ───────── 목표 구도와 판정 ─────────
 function targetBox(m, B) {
-  let cx = m.cx;
-  if (cx === 'thirds') {
-    if (B) { if (B.cx > .5 + .06) S.thirdsSide = 2 / 3; else if (B.cx < .5 - .06) S.thirdsSide = 1 / 3; }
-    cx = S.thirdsSide;
-  }
-  const h = m.bottom - m.top;
-  const ratio = B && B.bottom > B.top ? B.w / (B.bottom - B.top) : m.aspect * (S.ch / S.cw);
-  const w = Math.min(.96, h * Math.max(.2, Math.min(2.2, ratio)));
-  return { x: cx - w / 2, y: m.top, w, h, cx, top: m.top, bottom: m.bottom };
+  if (m.cx === 'thirds' && B) { if (B.cx > .5 + .06) S.thirdsSide = 2 / 3; else if (B.cx < .5 - .06) S.thirdsSide = 1 / 3; }
+  return targetOf(m, S.thirdsSide);
 }
 
+// ───────── 판정: ① 거리 → ② 높이·좌우 → ③ 기울기 ─────────
+function distText(B, sc) {
+  const p = B.s * (99.6 - HEAD_Y);                       // 전신 키가 화면 높이에서 차지하는 비율
+  const d = HEIGHT_M / (2 * Math.max(.02, p) * Math.tan(halfFov()));
+  const move = Math.abs(d * sc), raw = move / STEP_M;
+  if (S.distSteps == null || Math.abs(raw - S.distSteps) > .8) S.distSteps = Math.max(0, Math.round(raw));
+  return S.distSteps < 1 ? '반 걸음' : `약 ${S.distSteps}걸음`;
+}
 function evaluate(m, B, T, att) {
   const front = S.facing === 'user';
-  if (!B) return { cue: { k: 'find', t: '딸을 화면 안에 담아 주세요', s: '머리부터 몸까지 보이면 바로 안내해요' }, chips: [], score: 0, ok: false };
+  if (!B) return { cue: { k: 'find', st: 0, t: '딸을 화면 안에 담아 주세요', s: '머리부터 어깨까지 보이면 바로 안내해요' }, score: 0, ok: false };
   const errs = [];
-  if (!B.visible) {
-    errs.push({ e: 9, c: { k: 'out', t: '한 걸음 뒤로 가 주세요', s: `${m.botLabel}까지 화면에 들어오게` } });
-  }
-  const bh = B.bottom - B.top, th = T.bottom - T.top;
-  const sc = bh / th - 1;
-  const midErr = (B.top + B.bottom) / 2 - (T.top + T.bottom) / 2;
+  const sc = B.s / T.s - 1;
+  // ① 거리
+  if (!B.visible) errs.push({ st: 1, e: 9, c: { k: 'out', t: sc > .08 ? `뒤로 ${distText(B, sc)}` : '뒤로 물러나요', s: `${LAB[m.bot]}까지 화면에 들어오게` } });
+  else errs.push({ st: 1, e: Math.abs(sc) / .075 * 1.15, c: sc > 0 ? { k: 'out', t: `뒤로 ${distText(B, sc)}`, s: '딸이 실루엣보다 커요' } : { k: 'in', t: `앞으로 ${distText(B, sc)}`, s: '딸이 실루엣보다 작아요' } });
+  const midErr = (B.top + B.bottom) / 2 - (T.top + T.mb) / 2;
   const dx = B.cx - T.cx;
-  if (B.visible) {
-    errs.push({ e: Math.abs(sc) / .075 * 1.15, c: sc > 0 ? { k: 'out', t: '한 걸음 뒤로', s: '딸이 박스보다 커요' } : { k: 'in', t: '한 걸음 앞으로', s: '딸이 박스보다 작아요' } });
-  }
-  // 수직 위치: 화면에서 딸이 아래에 있으면(midErr>0) 카메라를 아래로 기울여야 위로 올라옴
-  {
-    const e = Math.abs(midErr) / .035;
-    const pitchLo = att ? att.down < m.pitch[0] + 2 : false, pitchHi = att ? att.down > m.pitch[1] - 2 : false;
-    let c;
-    // 폰을 낮추면 인물이 화면에서 위로, 높이면 아래로 움직인다
-    if (midErr > 0) c = (att && pitchHi) ? { k: 'lower', t: '폰을 조금 더 낮게', s: '기울이지 말고 높이만' } : { k: 'down', t: '카메라를 아래로 살짝', s: '화면을 아래쪽으로 기울여요' };
-    else c = (att && pitchLo) ? { k: 'raise', t: '폰을 조금 더 높이', s: '기울이지 말고 높이만' } : { k: 'up', t: '카메라를 위로 살짝', s: '화면을 위쪽으로 기울여요' };
-    errs.push({ e, c });
-  }
-  {
-    const e = Math.abs(dx) / .04;
-    const dir = (dx > 0) !== front ? 'right' : 'left';
-    errs.push({ e, c: front ? { k: dir, t: dir === 'right' ? '오른쪽으로 한 걸음' : '왼쪽으로 한 걸음', s: '딸이 움직여 주세요' } : { k: dir, t: dir === 'right' ? '카메라를 오른쪽으로' : '카메라를 왼쪽으로', s: '폰을 그 방향으로 돌려요' } });
-  }
+  // ② 높이·좌우
   if (att && !front) {
     const [lo, hi] = m.pitch;
-    if (att.down > hi) errs.push({ e: (att.down - hi) / 4 * .9, c: { k: 'lower', t: `폰을 ${m.h}로 낮춰요`, s: '그리고 위쪽으로 살짝 기울여요' } });
-    else if (att.down < lo) errs.push({ e: (lo - att.down) / 4 * .9, c: { k: 'raise', t: `폰을 ${m.h}로 올려요`, s: '그리고 아래쪽으로 살짝 기울여요' } });
-    const r = att.roll;
-    if (Math.abs(r) > 2.5) errs.push({ e: Math.abs(r) / 3 * .8, c: { k: r > 0 ? 'ccw' : 'cw', t: '수평을 맞춰요', s: r > 0 ? '왼쪽으로 살짝 돌려요' : '오른쪽으로 살짝 돌려요' } });
+    if (att.down > hi) errs.push({ st: 2, e: (att.down - hi) / 4 * .9, c: { k: 'lower', t: `폰을 ${m.h}로 내려요`, s: '화면이 살짝 위를 보게' } });
+    else if (att.down < lo) errs.push({ st: 2, e: (lo - att.down) / 4 * .9, c: { k: 'raise', t: `폰을 ${m.h}로 올려요`, s: '화면이 살짝 아래를 보게' } });
+  } else {
+    errs.push({ st: 2, e: Math.abs(midErr) / .035, c: midErr > 0 ? { k: 'down', t: '카메라를 아래로', s: '딸이 실루엣보다 아래에 있어요' } : { k: 'up', t: '카메라를 위로', s: '딸이 실루엣보다 위에 있어요' } });
   }
-  const cur = S.shownK, lim = cur === 'ok' ? 1.35 : 1;
-  const w = x => x.e * (x.c.k === cur ? 1.4 : 1);
-  const bad = errs.filter(x => x.e > lim || (x.c.k === cur && x.e > .65)).sort((a, b) => w(b) - w(a));
-  const total = errs.reduce((s, x) => s + Math.min(x.e, 4), 0) / Math.max(errs.length, 1);
+  {
+    const dir = (dx > 0) !== front ? 'right' : 'left';
+    errs.push({ st: 2, e: Math.abs(dx) / .04, c: front ? { k: dir, t: dir === 'right' ? '오른쪽으로 한 걸음' : '왼쪽으로 한 걸음', s: '딸이 움직여 주세요' } : { k: dir, t: dir === 'right' ? '카메라를 오른쪽으로' : '카메라를 왼쪽으로', s: '폰을 그 방향으로 돌려요' } });
+  }
+  // ③ 기울기·수평
+  if (att && !front) {
+    const [lo, hi] = m.pitch;
+    const pitchLo = att.down < lo + 2, pitchHi = att.down > hi - 2;
+    let c;
+    if (midErr > 0) c = pitchHi ? { k: 'lower', t: '폰을 조금 더 낮게', s: '기울이지 말고 높이만' } : { k: 'down', t: '카메라를 아래로 살짝 기울여요', s: '딸이 실루엣보다 아래에 있어요' };
+    else c = pitchLo ? { k: 'raise', t: '폰을 조금 더 높이', s: '기울이지 말고 높이만' } : { k: 'up', t: '카메라를 위로 살짝 기울여요', s: '딸이 실루엣보다 위에 있어요' };
+    errs.push({ st: 3, e: Math.abs(midErr) / .035, c });
+    const r = att.roll;
+    if (Math.abs(r) > 2.5) errs.push({ st: 3, e: Math.abs(r) / 3 * .8, c: { k: r > 0 ? 'ccw' : 'cw', t: '수평을 맞춰요', s: r > 0 ? '왼쪽으로 살짝 돌려요' : '오른쪽으로 살짝 돌려요' } });
+  }
+  const cur = S.shownK, curSt = S.shownSt || 0;
+  const thr = x => x.c.k === cur ? .65 : cur === 'ok' ? 1.35 : x.st < curSt ? 1.4 : 1;
+  const bad = errs.filter(x => x.e > thr(x));
+  const total = errs.reduce((s, x) => s + Math.min(x.e, 4), 0) / errs.length;
   const score = Math.round(Math.max(0, Math.min(100, 100 - total * 18)));
-  if (!bad.length) return { cue: { k: 'ok', t: '지금이에요! 찍으세요', s: '구도가 딱 맞아요' }, chips: [], score: Math.max(score, 90), ok: true };
-  return { cue: bad[0].c, chips: bad.slice(1, 3).map(x => x.c.t), score: Math.min(score, 85), ok: false };
+  if (!bad.length) return { cue: { k: 'ok', st: 4, t: '지금이에요! 찍으세요', s: '구도가 딱 맞아요' }, score: Math.max(score, 90), ok: true };
+  const st = Math.min(...bad.map(x => x.st));
+  const w = x => x.e * (x.c.k === cur ? 1.4 : 1);
+  const pick = bad.filter(x => x.st === st).sort((a, b) => w(b) - w(a))[0];
+  return { cue: { ...pick.c, st }, score: Math.min(score, 85), ok: false };
 }
 
-// ───────── 큐 표시 ─────────
+// ───────── 안내 표시 ─────────
+const stageEls = [...document.querySelectorAll('#stage span')];
 function showCue(ev) {
-  const c = ev.cue;
-  const key = c.k + c.t;
+  const c = ev.cue, key = c.k + c.t;
   if (key !== S.cueKey) {
+    const kindChanged = !S.cueKey || S.cueKey.split(/[가-힣]/)[0] !== c.k;
     S.cueKey = key;
-    cueEl.classList.add('fade');
-    clearTimeout(S.fadeT);
-    S.fadeT = setTimeout(() => { cueT.textContent = c.t; cueS.textContent = c.s || ''; cueEl.classList.remove('fade'); }, 200);
-    const icon = { find: 'person', out: 'out', in: 'in', left: 'left', right: 'right', up: 'up', down: 'down', lower: 'phone', raise: 'phone', ccw: 'roll', cw: 'roll', ok: 'ok' }[c.k] || 'person';
-    cueIc.innerHTML = ICONS[icon];
-    cueEl.classList.toggle('ok', c.k === 'ok');
-    for (const [k, el] of Object.entries(edges)) el.classList.toggle('show', c.k === k);
-    zc.className = (c.k === 'out' || c.k === 'in') ? 'show ' + c.k : '';
-    hc.className = c.k === 'lower' ? 'show down' : c.k === 'raise' ? 'show up' : '';
-    rc.className = c.k === 'ccw' ? 'show ccw' : c.k === 'cw' ? 'show cw' : '';
-    if (c.k === 'ok' && navigator.vibrate) navigator.vibrate([18, 40, 18]);
+    if (kindChanged) {
+      cueEl.classList.add('fade'); clearTimeout(S.fadeT);
+      S.fadeT = setTimeout(() => { cueT.textContent = c.t; cueS.textContent = c.s || ''; cueEl.classList.remove('fade'); }, 200);
+      const icon = { find: 'person', out: 'out', in: 'in', left: 'left', right: 'right', up: 'up', down: 'down', lower: 'phone', raise: 'phone', ccw: 'roll', cw: 'roll', ok: 'ok' }[c.k] || 'person';
+      cueIc.innerHTML = ICONS[icon];
+      cueIc.className = 'ic' + (c.k === 'out' || c.k === 'in' ? ' dist ' + c.k : '');
+      cueEl.classList.toggle('ok', c.k === 'ok');
+      for (const [k, el] of Object.entries(edges)) el.classList.toggle('show', c.k === k);
+      hc.className = c.k === 'lower' ? 'show down' : c.k === 'raise' ? 'show up' : '';
+      rc.className = c.k === 'ccw' ? 'show ccw' : c.k === 'cw' ? 'show cw' : '';
+      if (c.k === 'ok' && navigator.vibrate) navigator.vibrate([18, 40, 18]);
+    } else { cueT.textContent = c.t; cueS.textContent = c.s || ''; }
   }
+  if (c.st !== S.lastSt) { S.lastSt = c.st; stageEls.forEach(el => { const n = +el.dataset.s; el.className = c.st > n ? 'done' : c.st === n ? 'now' : ''; }); }
   S.scoreS += (ev.score - S.scoreS) * .06;
-  ring.style.strokeDashoffset = String(232.5 * (1 - S.scoreS / 100));
+  ring.style.strokeDashoffset = String(RING * (1 - S.scoreS / 100));
   ring.style.stroke = ev.ok ? '#3ddc84' : S.scoreS > 60 ? '#ffd60a' : '#fff';
   shutter.classList.toggle('ok', ev.ok);
-  // 음성
   if (S.voice) {
-    const now = performance.now();
     const say = c.k === 'ok' ? '좋아요, 지금 찍으세요' : c.t;
-    if (say !== S.lastSpoken && now - S.lastSpeak > 2200) speak(say);
+    if (say !== S.lastSpoken && performance.now() - S.lastSpeak > 2200) speak(say);
   }
 }
-function speak(t, force) {
+function speak(t) {
   if (!('speechSynthesis' in window)) return;
-  try {
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(t); u.lang = 'ko-KR'; u.rate = 1.1;
-    speechSynthesis.speak(u);
-    S.lastSpoken = t; S.lastSpeak = performance.now();
-  } catch {}
+  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'ko-KR'; u.rate = 1.1; speechSynthesis.speak(u); S.lastSpoken = t; S.lastSpeak = performance.now(); } catch {}
 }
-
-function showGauge(m, att) {
-  if (!att || S.facing === 'user') { tg.classList.remove('on'); return; }
+function showGauge(m, att, st) {
+  if (!att || S.facing === 'user' || st < 2 || st > 3) { tg.classList.remove('on'); return; }
   tg.classList.add('on');
-  const R = 40; // -40°(위) ~ +40°(아래)
-  const pos = d => (Math.max(-R, Math.min(R, d)) + R) / (2 * R) * 100;
-  const [lo, hi] = m.pitch;
+  const R = 40, pos = d => (Math.max(-R, Math.min(R, d)) + R) / (2 * R) * 100, [lo, hi] = m.pitch;
   tgBand.style.top = pos(lo) + '%'; tgBand.style.height = (pos(hi) - pos(lo)) + '%';
   tgDot.style.top = pos(att.down) + '%';
   tgDot.classList.toggle('ok', att.down >= lo && att.down <= hi);
 }
 
-// ───────── 그리기 ─────────
-function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
+// ───────── 그리기: 격자, 수평선, 목표 실루엣(흰 점선), 지금 딸(노란 선), 빨간 기준선 ─────────
+function silhouette(cx, top, s, cut, o) {
+  ctx.save();
+  ctx.translate(cx, top - HEAD_Y * s); ctx.scale(s, s);
+  ctx.beginPath(); ctx.rect(-40, -2, 80, cut + 2); ctx.clip();
+  if (o.fill) { ctx.fillStyle = o.fill; ctx.fill(BODY); }
+  if (o.stroke) {
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    if (o.shadow) { ctx.shadowColor = o.shadow; ctx.shadowBlur = o.blur || 8; }
+    ctx.lineWidth = o.lw / s; ctx.setLineDash(o.dash ? o.dash.map(v => v / s) : []);
+    ctx.strokeStyle = o.stroke; ctx.stroke(BODY);
+  }
+  ctx.restore();
+}
 function draw(m, B, T, ev, att, t) {
   const W = cv.width, H = cv.height, d = S.dpr;
   ctx.clearRect(0, 0, W, H);
-  // 격자
   if (S.grid) {
-    ctx.strokeStyle = 'rgba(255,255,255,.34)'; ctx.lineWidth = 1.3 * d;
-    ctx.beginPath();
+    ctx.strokeStyle = 'rgba(255,255,255,.34)'; ctx.lineWidth = 1.3 * d; ctx.beginPath();
     for (const f of [1 / 3, 2 / 3]) { ctx.moveTo(W * f, 0); ctx.lineTo(W * f, H); ctx.moveTo(0, H * f); ctx.lineTo(W, H * f); }
     ctx.stroke();
   }
-  // 수평선 추정(기울기 센서 기반)
   if (att && S.facing !== 'user') {
-    const vfovFull = 66 * Math.PI / 180; // 세로 화각(1배, 대략)
-    const mp = coverMap();
-    const frac = S.ch / (mp.vh * mp.sc); // 화면이 비디오 세로를 차지하는 비율
-    const half = Math.atan(Math.tan(vfovFull / 2) * frac / (S.zoom || 1));
+    const half = halfFov();
     const hy = .5 - Math.tan(att.down * Math.PI / 180) / (2 * Math.tan(half));
     if (hy > .02 && hy < .98) {
       const near = m.horizon != null && Math.abs(hy - m.horizon) < .05;
-      ctx.save();
-      ctx.translate(W / 2, hy * H); ctx.rotate(-att.roll * Math.PI / 180);
+      ctx.save(); ctx.translate(W / 2, hy * H); ctx.rotate(-att.roll * Math.PI / 180);
       ctx.setLineDash([16 * d, 10 * d]); ctx.lineWidth = 3 * d;
-      ctx.strokeStyle = near ? 'rgba(61,220,132,.95)' : 'rgba(255,255,255,.75)';
-      ctx.shadowColor = 'rgba(0,0,0,.4)'; ctx.shadowBlur = 6 * d;
-      ctx.beginPath(); ctx.moveTo(-W, 0); ctx.lineTo(W, 0); ctx.stroke();
-      ctx.restore();
-      ctx.font = `700 ${13 * d}px Pretendard Variable, sans-serif`; ctx.fillStyle = 'rgba(255,255,255,.9)';
-      ctx.fillText('수평선', 10 * d, hy * H - 8 * d);
-    }
-    if (m.horizon != null) {
-      ctx.fillStyle = 'rgba(61,220,132,.9)';
-      for (const x of [0, W - 10 * d]) ctx.fillRect(x, m.horizon * H - 1.5 * d, 10 * d, 3 * d);
+      ctx.strokeStyle = near ? 'rgba(61,220,132,.95)' : 'rgba(255,255,255,.7)';
+      ctx.beginPath(); ctx.moveTo(-W, 0); ctx.lineTo(W, 0); ctx.stroke(); ctx.restore();
     }
   }
-  // 가이드 박스: 목표를 부드럽게 따라가고(흔들림 억제), 출렁임 없이 천천히 조여 들어옴
-  if (!S.Ts) S.Ts = [T.x, T.y, T.w, T.h];
-  for (let i = 0; i < 4; i++) S.Ts[i] += ([T.x, T.y, T.w, T.h][i] - S.Ts[i]) * .06;
-  if (!S.D) { S.D = [.03, .03, .94, .94]; S.Dv = [0, 0, 0, 0]; }
+  if (m.horizon != null) { ctx.fillStyle = 'rgba(61,220,132,.9)'; for (const x of [0, W - 12 * d]) ctx.fillRect(x, m.horizon * H - 2 * d, 12 * d, 4 * d); }
+  // 목표 실루엣: 천천히 따라가는 스프링
+  const goal = [T.cx, T.top, T.s];
+  if (!S.D) { S.D = goal.slice(); S.Dv = [0, 0, 0]; }
   const dt = Math.min(.05, (t - (S.lastT || t)) / 1000); S.lastT = t;
-  const k = 24, c = 2 * Math.sqrt(k);
-  for (let i = 0; i < 4; i++) { const a = k * (S.Ts[i] - S.D[i]) - c * S.Dv[i]; S.Dv[i] += a * dt; S.D[i] += S.Dv[i] * dt; }
-  const [gx, gy, gw, gh] = [S.D[0] * W, S.D[1] * H, S.D[2] * W, S.D[3] * H];
+  const k = 14, c = 2 * Math.sqrt(k);
+  for (let i = 0; i < 3; i++) { const a = k * (goal[i] - S.D[i]) - c * S.Dv[i]; S.Dv[i] += a * dt; S.D[i] += S.Dv[i] * dt; }
   const ok = ev.ok;
-  const col = ok ? '#3ddc84' : m.col;
-  const rad = 16 * d;
-  // 박스 바깥은 살짝 어둡게, 안쪽은 모드 색으로 채움(참고 가이드의 색 박스 방식)
+  const [tcx, ttop, ts] = S.D;
+  silhouette(tcx * W, ttop * H, ts * H, T.cut, ok
+    ? { fill: 'rgba(61,220,132,.30)', stroke: '#3ddc84', lw: 5 * d, shadow: 'rgba(61,220,132,.9)', blur: 18 * d }
+    : { fill: 'rgba(255,255,255,.16)', stroke: 'rgba(255,255,255,.95)', lw: 4 * d, dash: [14 * d, 9 * d], shadow: 'rgba(0,0,0,.5)', blur: 8 * d });
+  // 빨간 기준선(발끝·허리·가슴)
+  const by = (ttop + (UNIT[m.bot] - HEAD_Y) * ts) * H, hw = 30 * ts * H;
   ctx.save();
-  ctx.fillStyle = 'rgba(0,0,0,.2)';
-  ctx.beginPath(); ctx.rect(0, 0, W, H);
-  if (ctx.roundRect) ctx.roundRect(gx, gy, gw, gh, rad); else ctx.rect(gx, gy, gw, gh);
-  ctx.fill('evenodd');
-  ctx.globalAlpha = ok ? .2 : .22; ctx.fillStyle = col;
-  rr(gx, gy, gw, gh, rad); ctx.fill();
-  ctx.globalAlpha = 1;
-  ctx.strokeStyle = col; ctx.lineWidth = 3 * d;
-  if (m.dash) ctx.setLineDash([12 * d, 9 * d]);
-  rr(gx, gy, gw, gh, rad); ctx.stroke();
-  ctx.restore();
-  // 코너 브래킷(굵게)
-  const L0 = Math.min(gw, gh) * .22, r = rad;
-  ctx.save();
-  ctx.strokeStyle = ok ? '#3ddc84' : '#fff'; ctx.lineWidth = 7 * d; ctx.lineCap = 'round';
-  ctx.shadowColor = ok ? 'rgba(61,220,132,.9)' : 'rgba(0,0,0,.45)'; ctx.shadowBlur = (ok ? 18 : 8) * d;
-  const corner = (x, y, sx, sy) => { ctx.beginPath(); ctx.moveTo(x, y + sy * L0); ctx.lineTo(x, y + sy * r); ctx.arcTo(x, y, x + sx * r, y, r); ctx.lineTo(x + sx * L0, y); ctx.stroke(); };
-  corner(gx, gy, 1, 1); corner(gx + gw, gy, -1, 1); corner(gx, gy + gh, 1, -1); corner(gx + gw, gy + gh, -1, -1);
-  ctx.restore();
-  // 목표 라벨
+  ctx.strokeStyle = ok ? '#3ddc84' : '#ff3b30'; ctx.lineWidth = 3.5 * d; ctx.setLineDash([12 * d, 8 * d]);
+  ctx.beginPath(); ctx.moveTo(Math.max(0, tcx * W - hw), by); ctx.lineTo(Math.min(W, tcx * W + hw), by); ctx.stroke();
   ctx.font = `800 ${13 * d}px Pretendard Variable, sans-serif`;
-  const pill = (txt, x, y) => {
-    const tw = ctx.measureText(txt).width + 18 * d, ph = 26 * d;
-    ctx.fillStyle = ok ? 'rgba(30,160,90,.92)' : 'rgba(0,0,0,.6)'; rr(x - tw / 2, y - ph / 2, tw, ph, ph / 2); ctx.fill();
-    ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, x, y + .5 * d);
-    ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
-  };
-  pill('머리 끝', gx + gw / 2, Math.max(15 * d, gy - 17 * d));
-  pill(m.botLabel, gx + gw / 2, Math.min(H - 15 * d, gy + gh + 17 * d));
-  // 지금 위치 → 목표 위치: 굵은 화살표 하나(끝점도 부드럽게 따라감)
+  const lab = LAB[m.bot], tw = ctx.measureText(lab).width + 14 * d, lx = Math.min(W - tw - 4 * d, tcx * W + hw + 6 * d), ly = Math.min(H - 14 * d, Math.max(14 * d, by));
+  ctx.setLineDash([]); ctx.fillStyle = ok ? '#1ea05a' : '#ff3b30';
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(lx, ly - 12 * d, tw, 24 * d, 12 * d) : ctx.rect(lx, ly - 12 * d, tw, 24 * d); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.fillText(lab, lx + 7 * d, ly + d);
+  ctx.restore();
+  // 지금 딸의 위치와 크기: 같은 모양의 노란 선
   if (B && !ok) {
-    const from = [B.cx, (B.top + Math.min(B.bottom, 1.1)) / 2], to = [T.cx, (T.top + T.bottom) / 2];
-    if (!S.arw) S.arw = [...from, ...to];
-    const goal = [...from, ...to];
-    for (let i = 0; i < 4; i++) S.arw[i] += (goal[i] - S.arw[i]) * .08;
-    const ax = S.arw[0] * W, ay = S.arw[1] * H, bx = S.arw[2] * W, by = S.arw[3] * H;
-    const len = Math.hypot(bx - ax, by - ay);
-    if (len > 40 * d) {
-      const ang = Math.atan2(by - ay, bx - ax), hl = 22 * d;
-      const ex = bx - Math.cos(ang) * 6 * d, ey = by - Math.sin(ang) * 6 * d;
-      ctx.save();
-      ctx.globalAlpha = Math.min(1, (len - 40 * d) / (60 * d)) * (.75 + .25 * Math.sin(t / 900));
-      ctx.strokeStyle = '#ffd60a'; ctx.fillStyle = '#ffd60a'; ctx.lineWidth = 7 * d; ctx.lineCap = 'round';
-      ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 8 * d;
-      ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(ex - Math.cos(ang) * hl * .6, ey - Math.sin(ang) * hl * .6); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(ex, ey);
-      ctx.lineTo(ex - Math.cos(ang - .5) * hl, ey - Math.sin(ang - .5) * hl);
-      ctx.lineTo(ex - Math.cos(ang + .5) * hl, ey - Math.sin(ang + .5) * hl);
-      ctx.closePath(); ctx.fill();
-      ctx.beginPath(); ctx.arc(ax, ay, 9 * d, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
-    }
-  } else S.arw = null;
-  // 얼굴 초점 박스
-  if (S.P && S.P.faceBox) {
-    const f = S.P.faceBox, s = f.s * H;
-    const pulse = 1 + Math.sin(t / 700) * .02;
-    ctx.save();
-    ctx.strokeStyle = ok ? '#3ddc84' : '#ffd60a'; ctx.lineWidth = 3 * d;
-    rr(f.cx * W - s / 2 * pulse, f.cy * H - s / 2 * pulse, s * pulse, s * pulse, 10 * d); ctx.stroke();
-    ctx.restore();
-  }
+    const g = [B.cx, B.top, B.s];
+    if (!S.Bs) S.Bs = g.slice();
+    for (let i = 0; i < 3; i++) S.Bs[i] += (g[i] - S.Bs[i]) * .25;
+    silhouette(S.Bs[0] * W, S.Bs[1] * H, S.Bs[2] * H, CUT[m.sil] + (m.sil === 'sit' ? 0 : 0), { stroke: '#ffd60a', lw: 4 * d, shadow: 'rgba(0,0,0,.55)', blur: 6 * d });
+  } else if (!B) S.Bs = null;
 }
 
 // ───────── 메인 루프 ─────────
 function loop(t) {
   requestAnimationFrame(loop);
-  if (!S.cw || video.readyState < 2) return;
-  const m = MODES[S.mode];
-  // 포즈 인식(약 20fps)
-  if (S.landmarker && t - S.lastDetect > 45 && !document.hidden) {
-    S.lastDetect = t;
-    try {
-      const res = S.landmarker.detectForVideo(video, t);
-      const lm = res.landmarks && res.landmarks[0];
-      if (lm) {
-        const mp = coverMap();
-        const L = lm.map((p, i) => {
-          const f = toFrame(p, mp);
-          if (res.landmarks[0][i].visibility == null) f.v = 1;
-          return f;
-        });
-        const cur = extract(L);
-        if (cur) { S.rawLm = L; S.P = smooth(S.lostLong ? null : S.P, cur, .38); S.lastSeen = t; S.lostLong = false; }
-      }
-    } catch (e) { /* 프레임 하나 실패는 무시 */ }
+  if (S.screen !== 'shoot' || !S.cw) return;
+  const m = S.shot;
+  let B = null;
+  if (S.preview) B = S.fakeB;
+  else {
+    if (video.readyState < 2) return;
+    if (S.landmarker && t - S.lastDetect > 45 && !document.hidden) {
+      S.lastDetect = t;
+      try {
+        const res = S.landmarker.detectForVideo(video, t);
+        const lm = res.landmarks && res.landmarks[0];
+        if (lm) {
+          const mp = coverMap();
+          const L = lm.map(p => { const f = toFrame(p, mp); if (p.visibility == null) f.v = 1; return f; });
+          const cur = extract(L);
+          if (cur) { S.P = smooth(S.lostLong ? null : S.P, cur, .38); S.lastSeen = t; S.lostLong = false; }
+        }
+      } catch (e) { /* 프레임 하나 실패는 무시 */ }
+    }
+    if (S.P && t - S.lastSeen > 700) { S.P = null; S.lostLong = true; S.distSteps = null; }
+    B = S.P ? bodyBox(S.P, m) : null;
   }
-  if (S.P && t - S.lastSeen > 700) { S.P = null; S.rawLm = null; S.lostLong = true; S.D = null; }
-  const B = S.P ? bodyBox(S.P, m) : null;
   const T = targetBox(m, B);
   const att = S.motionSeen ? attitude() : null;
-  const ev = S.landmarker ? evaluate(m, B, T, att) : { cue: { k: 'find', t: S.modelErr ? '구도 박스만 보고 찍어 주세요' : '인물 인식 준비 중', s: S.modelErr || '잠시만 기다려 주세요' }, chips: [], score: 0, ok: false };
+  const ev = (S.landmarker || S.preview) ? evaluate(m, B, T, att)
+    : { cue: { k: 'find', st: 0, t: S.modelErr ? '실루엣만 보고 찍어 주세요' : '인물 인식 준비 중', s: S.modelErr || '잠시만 기다려 주세요' }, score: 0, ok: false };
   S.ev = ev;
   const k2 = ev.cue.k;
-  if (k2 === S.shownK || S.shownK == null) { S.shown = ev; S.shownK = k2; S.pendK = null; }
+  if (k2 === S.shownK || S.shownK == null) { S.shown = ev; S.shownK = k2; S.shownSt = ev.cue.st; S.pendK = null; }
   else {
     if (S.pendK !== k2) { S.pendK = k2; S.pendSince = t; }
     const need = k2 === 'ok' ? 350 : S.shownK === 'ok' ? 600 : S.shownK === 'find' ? 150 : 800;
-    if (t - S.pendSince > need) { S.shown = ev; S.shownK = k2; S.pendK = null; }
+    if (t - S.pendSince > need) { S.shown = ev; S.shownK = k2; S.shownSt = ev.cue.st; S.pendK = null; }
     else S.shown = { ...S.shown, score: ev.score };
   }
   const shown = S.shown;
   draw(m, B, T, shown, att, t);
   showCue(shown);
-  showGauge(m, att);
-  // 자동 촬영
+  showGauge(m, att, shown.cue.st);
   if (shown.ok) { if (!S.okSince) S.okSince = t; } else S.okSince = 0;
-  if (S.auto && S.okSince && t - S.okSince > 650 && t - S.lastShot > 3000 && !sheetOpen()) {
-    const cd = $('#cd'); cd.textContent = '딸깍'; cd.style.fontSize = '64px';
-    cd.classList.remove('go'); void cd.offsetWidth; cd.classList.add('go');
+  if (S.auto && !S.preview && S.okSince && t - S.okSince > 650 && t - S.lastShot > 3000 && !sheetOpen()) {
+    const cd = $('#cd'); cd.textContent = '딸깍'; cd.classList.remove('go'); void cd.offsetWidth; cd.classList.add('go');
     capture();
   }
 }
@@ -551,7 +594,7 @@ function capture() {
   const g = c.getContext('2d');
   if (S.facing === 'user') { g.translate(c.width, 0); g.scale(-1, 1); }
   g.drawImage(video, sx, sy, sw, sh, 0, 0, c.width, c.height);
-  const score = S.ev ? S.ev.score : 0, mode = MODES[S.mode].name;
+  const score = S.ev ? S.ev.score : 0, mode = `${S.scene.name} · ${S.shot.name}`;
   $('#flash').classList.remove('go'); void $('#flash').offsetWidth; $('#flash').classList.add('go');
   if (navigator.vibrate) navigator.vibrate(30);
   c.toBlob(blob => {
@@ -566,7 +609,7 @@ function capture() {
   }, 'image/jpeg', .95);
 }
 shutter.onclick = () => capture();
-addEventListener('keydown', e => { if (e.key === 'AudioVolumeUp' || e.key === 'AudioVolumeDown' || e.key === ' ') { e.preventDefault(); capture(); } });
+addEventListener('keydown', e => { if (S.screen === 'shoot' && (e.key === 'AudioVolumeUp' || e.key === 'AudioVolumeDown' || e.key === ' ')) { e.preventDefault(); capture(); } });
 
 const sheet = $('#sheet');
 const sheetOpen = () => sheet.classList.contains('open');
@@ -590,45 +633,22 @@ $('#bSave').onclick = () => {
 $('#bShare').onclick = async () => {
   const s = S.shots[S.cur]; if (!s) return;
   const file = new File([s.blob], s.name, { type: 'image/jpeg' });
-  if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file] }); } catch {}
-  } else toast('이 브라우저는 공유를 지원하지 않아요. 저장을 눌러 주세요');
+  if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); } catch {} }
+  else toast('이 브라우저는 공유를 지원하지 않아요. 저장을 눌러 주세요');
 };
 
 // ───────── 시작 ─────────
-const status = t => { $('#status').textContent = t; };
-$('#go').onclick = async () => {
-  const go = $('#go'); go.disabled = true;
-  // iOS 등 권한이 필요한 기기용
-  try { if (typeof DeviceMotionEvent !== 'undefined' && DeviceMotionEvent.requestPermission) await DeviceMotionEvent.requestPermission(); } catch {}
-  addEventListener('devicemotion', onMotion);
-  try {
-    status('카메라를 켜는 중이에요');
-    await startCamera();
-  } catch (e) {
-    go.disabled = false;
-    status(location.protocol !== 'https:' && location.hostname !== 'localhost' ? 'https 주소에서만 카메라를 쓸 수 있어요' : '카메라 권한을 허용해 주세요. 주소창 왼쪽 자물쇠에서 바꿀 수 있어요');
-    return;
-  }
-  $('#start').style.display = 'none';
-  layout(); setMode(S.mode); syncTools();
-  requestAnimationFrame(loop);
-  try { await loadModel(t => { cueT.textContent = t; }); }
-  catch (e) { S.modelErr = '인물 인식을 불러오지 못했어요'; toast('인물 인식을 불러오지 못했어요. 인터넷 연결을 확인해 주세요'); }
-  try { await screen.orientation?.lock?.('portrait'); } catch {}
-};
-syncTools(); layout();
-// 주소 끝에 #preview 를 붙이면 카메라 없이 화면 구성만 미리 볼 수 있음(확인용)
-if (location.hash === '#preview') {
-  $('#start').style.display = 'none'; layout(); setMode(S.mode); syncTools();
-  const fake = { top: .3, bottom: .78, cx: .62, w: .16, visible: true };
-  const pv = t => {
-    requestAnimationFrame(pv);
-    const m = MODES[S.mode], T = targetBox(m, fake), ev = evaluate(m, fake, T, null);
-    S.shown = ev; S.shownK = ev.cue.k;
-    vf.style.background = 'linear-gradient(#7fb6e8 0%,#cfe3f2 55%,#5b88a8 62%,#8a8478 100%)';
-    draw(m, fake, T, ev, null, t); showCue(ev);
-  };
-  requestAnimationFrame(pv);
+go('sScene');
+// 확인용: 주소 끝에 #preview(딸이 작게) 또는 #preview-big(딸이 크게)을 붙이면 카메라 없이 촬영 화면을 미리 봄
+if (location.hash.startsWith('#preview')) {
+  S.preview = true;
+  const big = location.hash === '#preview-big';
+  const P = big ? { top: .02, hipY: .62, feetY: 1.12, chestY: .27, cx: .45, feetIn: false, hipsIn: true, chestIn: true }
+                : { top: .30, hipY: .55, feetY: .78, chestY: .40, cx: .62, feetIn: true, hipsIn: true, chestIn: true };
+  const sc = SCENES.find(s => s.shots.includes(S.shot.id)) || S.scene; S.scene = sc;
+  enterShoot();
+  vf.style.backgroundImage = svgUrl(sceneCard({ ...sc, fg: '' }).replace(/<g transform[\s\S]*?<\/g>/, ''));
+  const upd = () => { S.fakeB = bodyBox(P, S.shot); };
+  upd(); setInterval(upd, 500);
 }
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
