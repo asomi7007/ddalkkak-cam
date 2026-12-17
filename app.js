@@ -1040,7 +1040,7 @@ const LABEL_SCENE = {
   tree: ['acorn', 'buckeye'],
 };
 const DBG = /dbg/.test(location.search);
-const A = { n: 0, on: false, cls: null, clsLoading: false, last: 0, sc: {}, list: [], cur: null, touched: false, why: '', want: null, wantN: 0, simScene: null };
+const A = { clsFail: 0, n: 0, on: false, cls: null, clsLoading: false, last: 0, sc: {}, list: [], cur: null, touched: false, why: '', want: null, wantN: 0, simScene: null };
 const acv = document.createElement('canvas'); acv.width = 168; acv.height = 224;
 const actx = acv.getContext('2d', { willReadFrequently: true });
 async function loadClassifier() {
@@ -1103,14 +1103,22 @@ function buildProtos() {
   if (Object.keys(PROTO).length) return;
   for (const sc of SCENES) {
     const im = new Image();
-    im.onload = () => { actx.clearRect(0, 0, acv.width, acv.height); actx.drawImage(im, 0, 0, acv.width, acv.height); PROTO[sc.id] = sig(actx.getImageData(0, 0, acv.width, acv.height).data); };
+    // 전체 그림과, 그 일부(가운데·아래쪽을 1.5배로 본 모습)를 함께 기준으로 둠: 카메라는 장소의 일부만 보기 때문
+    im.onload = () => {
+      const W = acv.width, H = acv.height;
+      PROTO[sc.id] = [[0, 0, 1], [.5, .5, 1.5], [.5, .68, 1.5], [.3, .6, 1.5], [.7, .6, 1.5]].map(([fx, fy, z]) => {
+        const w = W / z, h = H / z, x = Math.min(W - w, Math.max(0, fx * W - w / 2)), y = Math.min(H - h, Math.max(0, fy * H - h / 2));
+        actx.clearRect(0, 0, W, H); actx.drawImage(im, x, y, w, h, 0, 0, W, H);
+        return sig(actx.getImageData(0, 0, W, H).data);
+      });
+    };
     im.src = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 120" width="${acv.width}" height="${acv.height}" preserveAspectRatio="xMidYMid slice">${sc.bg()}</svg>`);
   }
 }
 // 장면 점수: 색 배치가 닮은 정도 + 사물 인식 모델이 본 것(예: seashore → 바닷가)
 function sceneScores(sg, cats) {
   const s = {};
-  for (const sc of SCENES) { const P = PROTO[sc.id]; s[sc.id] = P ? Math.exp(-2.2 * sigDist(sg, P)) : 0; }
+  for (const sc of SCENES) { const P = PROTO[sc.id]; s[sc.id] = P ? Math.exp(-2.2 * Math.min(...P.map(q => sigDist(sg, q)))) : 0; }
   if (sg.dark > .45) s.night = (s.night || 0) + (sg.dark - .45);
   for (const { categoryName: nm, score: p } of cats || []) {
     const lb = (nm || '').toLowerCase();
@@ -1151,9 +1159,9 @@ function autoTick(t, B) {
   try {
     const d = grabFrame(S.P ? bodyBox(S.P, S.shot) : null);
     const f = sig(d);
-    if (A.cls) { try { cats = A.cls.classify(acv).classifications[0].categories; } catch (e) { A.clsMsg = String(e && e.message || e).slice(0, 80); } }
+    if (A.cls) { try { cats = A.cls.classify(acv).classifications[0].categories; } catch (e) { A.clsMsg = String(e && e.message || e).slice(0, 80); if (++A.clsFail >= 3) { A.cls = null; A.clsErr = true; } } }
     const now = sceneScores(f, cats);
-    if (DBG) A.feat = Object.fromEntries(SCENES.map(z => [z.id, PROTO[z.id] ? 1 - sigDist(f, PROTO[z.id]) : 0]).sort((x, y) => y[1] - x[1]).slice(0, 4));
+    if (DBG) A.feat = Object.fromEntries(SCENES.map(z => [z.id, PROTO[z.id] ? 1 - Math.min(...PROTO[z.id].map(q => sigDist(f, q))) : 0]).sort((x, y) => y[1] - x[1]).slice(0, 4));
     const w = A.cur ? .15 : .45;   // 컷을 고른 뒤에는 배율이 바뀌어 배경이 덜 보이므로 장면 판단을 천천히 바꿈
     for (const k of Object.keys(now)) A.sc[k] = A.sc[k] == null ? now[k] : A.sc[k] * (1 - w) + now[k] * w;
     A.cats = cats; A.n++;
@@ -1233,7 +1241,7 @@ async function autoSweep() {
     const top = Object.entries(A.sc).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([id, v]) => id + ' ' + Math.round(v * 100)).join(',');
     out.textContent += `${sc.id === (A.cur && A.cur.sc.id) ? 'OK ' : 'XX '}${sc.id} → ${A.cur ? A.cur.sc.id + '/' + A.cur.m.id : '-'} | ${top}\n  ${Object.entries(A.feat || {}).map(([k, v]) => k + Math.round(v * 100)).join(' ')}\n  ${(A.cats || []).slice(0, 5).map(c => c.categoryName + ' ' + Math.round(c.score * 100)).join(', ')}${A.clsMsg ? ' ERR ' + A.clsMsg : ''}\n`;
   }
-  out.textContent += 'done';
+  out.textContent += 'webgl2 ' + !!document.createElement('canvas').getContext('webgl2') + ' webgl ' + !!document.createElement('canvas').getContext('webgl') + '\ndone';
 }
 
 // ───────── 시작 ─────────
