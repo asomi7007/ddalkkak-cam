@@ -208,6 +208,43 @@ const ICONS = {
   ok: sv('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 3),
 };
 
+// ───────── 폰 기종(환경설정) ─────────
+// mm는 35mm 환산 초점거리. 렌즈별로 따로 적은 값이 없으면 기본(1×) 렌즈 mm × 배율로 계산합니다.
+// 새 기종은 이 목록에 한 줄씩 더하면 됩니다.
+const PHONES = {
+  s26u: {
+    name: '갤럭시 S26 울트라', short: 'S26 울트라', model: /SM-S948/i, main: 23, front: 23, ratio: '3:4',
+    src: 'GSMArena·DXOMARK 사양표',
+    lenses: [
+      { z: .6, mm: 12.5, name: '초광각', note: '50MP · 대각 120°' },
+      { z: 1, mm: 23, name: '광각', note: '200MP' },
+      { z: 2, name: '광각 2배', note: '200MP 가운데를 잘라 씀' },
+      { z: 3, mm: 67, name: '망원', note: '10MP' },
+      { z: 5, mm: 111, name: '망원', note: '50MP' },
+      { z: 10, name: '망원 10배', note: '50MP 가운데를 잘라 씀' },
+    ],
+  },
+  generic: {
+    name: '기타 폰(일반값)', short: '기타 폰', model: null, main: 26, front: 26, ratio: '3:4',
+    src: '흔한 폰 기본 렌즈 값',
+    lenses: [{ z: 1, name: '기본' }, { z: 1.2 }, { z: 1.5 }, { z: 2 }, { z: 3 }],
+  },
+};
+const LONG_HALF = 17.31;   // 35mm 환산 4:3 화면 긴 변의 절반(mm): 대각 43.27mm × 0.8 ÷ 2
+const phone = () => PHONES[S.phone] || PHONES.s26u;
+const lensOf = z => phone().lenses.find(l => Math.abs(l.z - z) < .01);
+function lensMm(z) {
+  const P = phone(), l = lensOf(z);
+  if (S.facing === 'user') return P.front * z;
+  return l && l.mm ? l.mm : P.main * z;
+}
+const fovDeg = (mm, half) => Math.round(2 * Math.atan(half / mm) * 180 / Math.PI);
+function lensText(z) {
+  const l = lensOf(z), mm = Math.round(lensMm(z));
+  return `${fmtZ(z)} ${l && l.name ? l.name : '디지털 줌'} · ${mm}mm 환산 · 세로 화각 약 ${fovDeg(mm, LONG_HALF)}°`;
+}
+const phoneZooms = extra => [...new Set([...phone().lenses.map(l => l.z), ...(extra != null ? [extra] : [])])].sort((a, b) => a - b);
+
 // ───────── 상태 ─────────
 const store = {
   get(k, d) { try { const v = localStorage.getItem('dk.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
@@ -217,7 +254,8 @@ const S = {
   scene: SCENES.find(s => s.id === store.get('scene', 'park')) || SCENES[1],
   shot: SHOTS[store.get('shot2', 'longleg')] || SHOTS.longleg,
   zoomWant: store.get('zoomWant', null),
-  ar: store.get('ar', '9:16'), grid: store.get('grid', true), voice: store.get('voice', false), auto: store.get('auto', false), mute: store.get('mute', true), vib: store.get('vib', true),
+  phone: store.get('phone', 's26u'),
+  ar: store.get('ar', null), grid: store.get('grid', true), voice: store.get('voice', false), auto: store.get('auto', false), mute: store.get('mute', true), vib: store.get('vib', true),
   facing: store.get('facing', 'environment'), stream: null, track: null, zoomCaps: null, zoom: 1,
   landmarker: null, lastDetect: 0, lastSeen: 0, P: null, screen: '',
   D: null, Dv: null, Bs: null, thirdsSide: 1 / 3, grav: null, motionSeen: false,
@@ -227,6 +265,7 @@ const S = {
 };
 // 주소 끝에 ?sim을 붙이면 카메라 없이 샘플 장면과 샘플 인물로 연습하는 시뮬레이션 모드
 const SIM = /[?&]sim(=|&|$)/.test(location.search);
+if (!S.ar) S.ar = phone().ratio;   // 비율을 직접 고른 적이 없으면 폰 기본 사진 비율(3:4)
 
 // ───────── 화면 전환 ─────────
 function go(id) {
@@ -260,14 +299,16 @@ const ZOOMS = [1, 1.2, 1.5, 2, 3];
 const fmtZ = v => (Math.round(v * 10) / 10) + '×';
 function seg(el, items, cur, on) {
   el.innerHTML = items.map(([v, t, rec]) => `<button data-v="${v}" class="${String(v) === String(cur) ? 'on' : ''}${rec ? ' rec' : ''}">${t}</button>`).join('');
-  el.onclick = e => { const b = e.target.closest('button'); if (b) { on(b.dataset.v); buildSetup(); } };
+  el.onclick = e => { const b = e.target.closest('button'); if (b) { on(b.dataset.v); if (el.closest("#sSet")) buildSetup(); } };
 }
 function buildSetup() {
   const m = S.shot, sc = S.scene;
   $('#setPv').innerHTML = `<div class="card">${shotCard(sc, m, true)}</div><div><span style="opacity:.7;font-weight:700">${sc.name}</span><b>${m.name}</b><span class="key">${m.key}</span>`
     + `<div class="tipl"><em>아빠</em> 폰을 ${m.h}로 맞춰요.<br><em>딸</em> ${m.pose}.</div></div>`;
   if (S.zoomWant == null) S.zoomWant = m.zoom;
-  seg($('#segZoom'), ZOOMS.map(z => [z, fmtZ(z), z === m.zoom]), S.zoomWant, v => { S.zoomWant = +v; store.set('zoomWant', S.zoomWant); });
+  seg($('#segZoom'), phoneZooms(m.zoom).map(z => [z, fmtZ(z), z === m.zoom]), S.zoomWant, v => { S.zoomWant = +v; store.set('zoomWant', S.zoomWant); });
+  $('#lensInfo').textContent = lensText(S.zoomWant);
+  $('#phoneLine').innerHTML = `폰: <b>${phone().name}</b>`;
   seg($('#segAr'), [['9:16', '9:16'], ['3:4', '3:4'], ['1:1', '1:1']], S.ar, v => { S.ar = v; store.set('ar', v); });
   seg($('#segCam'), [['environment', '후면'], ['user', '전면(셀카)']], S.facing, v => { S.facing = v; store.set('facing', v); });
   const opt = $('#segOpt');
@@ -289,6 +330,51 @@ const buzz = p => { if (S.vib && navigator.vibrate) navigator.vibrate(p); };
 $('#muteChip').onclick = () => toggleOpt('mute');
 markMute();
 $('#setBack').onclick = () => { buildShots(); go('sShot'); };
+
+// ───────── 환경설정 ─────────
+let prefFrom = 'sScene';
+function openPref() { prefFrom = S.screen && S.screen !== 'sPref' ? S.screen : 'sScene'; buildPref(); go('sPref'); }
+$('#prefBtn').onclick = openPref;
+$('#phoneChange').onclick = openPref;
+$('#prefBack').onclick = () => { if (prefFrom === 'sSet') buildSetup(); go(prefFrom); };
+function buildPref() {
+  seg($('#segPhone'), Object.entries(PHONES).map(([k, p]) => [k, p.name]), S.phone, v => {
+    S.phone = v; store.set('phone', v);
+    if (S.zoomWant != null && !phoneZooms(S.shot?.zoom).includes(S.zoomWant)) { S.zoomWant = null; store.set('zoomWant', null); }
+    buildPref();
+  });
+  const P = phone();
+  $('#lensTbl').innerHTML = '<tr><th>배율</th><th>렌즈</th><th>35mm 환산</th><th>세로 화각</th></tr>' +
+    P.lenses.map(l => { const mm = Math.round(l.mm || P.main * l.z);
+      return `<tr><td><b>${fmtZ(l.z)}</b></td><td>${l.name || '디지털 줌'}${l.note ? `<br><small style="opacity:.6">${l.note}</small>` : ''}</td><td>${mm}mm${l.mm ? '' : ' (계산)'}</td><td>약 ${fovDeg(mm, LONG_HALF)}°</td></tr>`; }).join('');
+  $('#lensSrc').textContent = `출처: ${P.src}. 세로 화각은 4:3 사진의 긴 변 기준이에요. 셀카는 ${P.front}mm로 계산해요.`;
+  showDevInfo();
+}
+async function showDevInfo() {
+  const rows = [];
+  let model = '';
+  try { model = (await navigator.userAgentData?.getHighEntropyValues?.(['model']))?.model || ''; } catch {}
+  if (model) {
+    const hit = Object.entries(PHONES).find(([, p]) => p.model && p.model.test(model));
+    rows.push(`기종 이름: <b>${model}</b>${hit ? ` (${hit[1].name}와 맞아요)` : ''}`);
+  } else rows.push('기종 이름: 브라우저가 알려 주지 않았어요.');
+  if (SIM) rows.push('지금은 시뮬레이션이라 카메라 값이 없어요.');
+  else if (!S.stream) rows.push('카메라를 한 번 켜면 줌 범위와 영상 크기가 여기에 나와요.');
+  else {
+    const z = S.zoomCaps;
+    rows.push(z ? `줌 범위: ${fmtZ(z.min)} ~ ${fmtZ(z.max)}${z.min > .99 ? ' (0.6× 초광각은 이 브라우저에서 못 써요)' : ''}` : '줌: 브라우저가 줌 조절을 지원하지 않아요.');
+    rows.push(`카메라 영상: ${video.videoWidth}×${video.videoHeight}`);
+  }
+  rows.push('화각 값은 브라우저가 알려 주지 않아서 위 사양표 값을 써요.');
+  $('#devInfo').innerHTML = rows.join('<br>');
+}
+// 처음 실행이고 기종을 고른 적이 없으면, 브라우저가 알려 준 기종으로 맞춰 둠
+if (store.get('phone', null) == null) {
+  navigator.userAgentData?.getHighEntropyValues?.(['model']).then(r => {
+    const hit = Object.entries(PHONES).find(([, p]) => p.model && p.model.test(r.model || ''));
+    if (hit) { S.phone = hit[0]; store.set('phone', hit[0]); }
+  }).catch(() => {});
+}
 const status = t => { $('#status').textContent = t; };
 $('#startBtn').onclick = async () => {
   const btn = $('#startBtn');
@@ -299,7 +385,7 @@ $('#startBtn').onclick = async () => {
   try {
     status('카메라를 켜는 중이에요');
     const want = S.facing;
-    if (!S.stream || S.streamFacing !== want) await startCamera();
+    if (!S.stream || S.streamFacing !== want || S.streamAr !== S.ar) await startCamera();
   } catch (e) {
     btn.disabled = false;
     status(location.protocol !== 'https:' && location.hostname !== 'localhost' ? 'https 주소에서만 카메라를 쓸 수 있어요' : '카메라 권한을 허용해 주세요. 주소창 왼쪽 자물쇠에서 바꿀 수 있어요');
@@ -342,7 +428,8 @@ addEventListener('resize', () => { if (S.screen === 'shoot') layout(); });
 function resetGuide() { S.D = null; S.Bs = null; S.okSince = 0; S.cueKey = ''; S.shownK = null; S.shownSt = 0; S.pendK = null; S.distSteps = null; }
 
 function coverMap() {
-  const vw = video.videoWidth || S.cw || 1, vh = video.videoHeight || S.ch || 1;
+  // 카메라 영상이 없으면(시뮬레이션) 브라우저가 실제로 주는 세로 영상 모양을 가정: 9:16이면 1080×1920, 그 밖은 1440×1920
+  const vw = video.videoWidth || (S.ar === '9:16' ? 1080 : 1440), vh = video.videoHeight || 1920;
   const sc = Math.max(S.cw / vw, S.ch / vh);
   return { sc, ox: (S.cw - vw * sc) / 2, oy: (S.ch - vh * sc) / 2, vw, vh };
 }
@@ -352,11 +439,12 @@ function toFrame(lm, m) {
   if (S.facing === 'user') x = 1 - x;
   return { x, y, v: lm.visibility ?? 1 };
 }
-// 화면 세로 화각의 절반(라디안): 1배 약 66°, 화면 비율로 잘린 만큼과 줌을 반영
+// 화면 세로 화각의 절반(라디안): 환경설정의 폰 기종과 지금 배율의 렌즈(35mm 환산)로 계산하고, 화면 비율로 잘린 만큼을 반영
+// 브라우저는 화각을 알려 주지 않아서 기종 사양값을 쓰고, 배율은 카메라가 알려 준 값(S.zoom)을 씁니다.
 function halfFov() {
   const mp = coverMap();
   const frac = S.ch / (mp.vh * mp.sc);
-  return Math.atan(Math.tan(33 * Math.PI / 180) * frac / (S.zoom || 1));
+  return Math.atan(LONG_HALF / lensMm(S.zoom || 1) * frac);
 }
 
 let toastT;
@@ -365,9 +453,10 @@ function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add
 // ───────── 카메라 ─────────
 async function startCamera() {
   if (S.stream) S.stream.getTracks().forEach(t => t.stop());
-  const cons = { audio: false, video: { facingMode: { ideal: S.facing }, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } } };
+  const wide = S.ar === '9:16';   // 9:16은 16:9 영상, 3:4·1:1은 센서 전체인 4:3 영상을 요청해 화각을 덜 잃게 함
+  const cons = { audio: false, video: { facingMode: { ideal: S.facing }, width: { ideal: 1920 }, height: { ideal: wide ? 1080 : 1440 }, aspectRatio: { ideal: wide ? 16 / 9 : 4 / 3 }, frameRate: { ideal: 30 } } };
   S.stream = await navigator.mediaDevices.getUserMedia(cons);
-  S.streamFacing = S.facing;
+  S.streamFacing = S.facing; S.streamAr = S.ar;
   video.srcObject = S.stream;
   video.classList.toggle('mirror', S.facing === 'user');
   await video.play().catch(() => {});
@@ -379,10 +468,10 @@ async function startCamera() {
   markZoom();
 }
 function zoomList() {
-  if (SIM) return ZOOMS;
+  if (SIM) return phoneZooms(S.shot.zoom);
   if (!S.zoomCaps) return [1];
   const { min, max } = S.zoomCaps;
-  return ZOOMS.filter(v => v >= min - 1e-6 && v <= max + 1e-6);
+  return phoneZooms(S.shot.zoom).filter(v => v >= min - 1e-6 && v <= max + 1e-6);
 }
 async function setZoom(v) {
   if (SIM) { S.zoom = v; markZoom(); return true; }
@@ -819,11 +908,11 @@ function simDraw() {
   if (t.z > .3) { const sc = (f2.y - t.y) / (UNIT.feet - HEAD_Y) * H; simGirl(g, t.x * W, t.y * H, sc); }
   g.restore();
   const p = s.pitch, r = s.roll;
-  $('#simRead').textContent = `시뮬레이션 · 거리 ${s.d.toFixed(1)}m · 폰 높이 ${s.h.toFixed(2)}m · 기울기 ${p > .5 ? '아래 ' : p < -.5 ? '위 ' : ''}${Math.abs(Math.round(p))}° · 수평 ${Math.round(r)}°`;
+  $('#simRead').textContent = `${phone().short} ${fmtZ(S.zoom)} · 거리 ${s.d.toFixed(1)}m · 폰 높이 ${s.h.toFixed(2)}m · 기울기 ${p > .5 ? '아래 ' : p < -.5 ? '위 ' : ''}${Math.abs(Math.round(p))}° · 수평 ${Math.round(r)}°`;
 }
 function simStart() {
   S.zoom = S.zoomWant ?? S.shot.zoom; markZoom();
-  const key = S.scene.id + '/' + S.shot.id;
+  const key = S.scene.id + '/' + S.shot.id + '/' + S.phone;
   if (!S.sim || S.simKey !== key) {
     S.simKey = key; S.sim = simInit(); S.sim.bg = simBg(S.scene); S.simHome = { ...S.sim };
     toast('아래 버튼이나 화면 끌기로 아빠 폰을 움직여 보세요');

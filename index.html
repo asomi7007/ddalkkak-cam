@@ -179,6 +179,14 @@ body.sim .chip{white-space:nowrap;font-size:13px;padding:6px 9px}
 #simPad .grp div{display:flex;gap:4px}
 #simPad button{flex:1;height:34px;border-radius:9px;background:rgba(255,255,255,.14);font-weight:800;font-size:14px;touch-action:none}
 #simPad button:active,#simPad button.hold{background:#fff;color:#000}
+.gear{margin-left:auto;width:40px;height:40px;border-radius:12px;background:var(--glass2);font-size:20px;display:grid;place-items:center}
+.phoneLine{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:16px 0 4px;font-size:15px;opacity:.9}
+.phoneLine button{padding:7px 12px;border-radius:10px;background:var(--glass2);font-weight:800;font-size:14px}
+.lensInfo{font-size:13px;opacity:.7;margin-top:8px}
+.lensTbl{width:100%;border-collapse:collapse;font-size:14px}
+.lensTbl td,.lensTbl th{padding:7px 4px;border-bottom:1px solid rgba(255,255,255,.12);text-align:left}
+.lensTbl th{opacity:.6;font-weight:700;font-size:12px}
+.small{font-size:13px;opacity:.75;line-height:1.55;margin-top:8px}
 .simbadge{font-size:12px;font-weight:800;background:var(--warn);color:#000;border-radius:8px;padding:3px 8px;margin-left:4px;display:none}
 body.sim .simbadge{display:inline-block}
 #toast{position:fixed;left:50%;bottom:calc(220px + var(--sab));transform:translateX(-50%);z-index:30;background:rgba(30,30,34,.92);padding:10px 16px;border-radius:14px;font-size:14px;font-weight:600;opacity:0;transition:opacity .3s;pointer-events:none;max-width:88%;text-align:center}
@@ -192,7 +200,7 @@ body.sim .simbadge{display:inline-block}
 <!-- 1단계: 장소 -->
 <section id="sScene" class="screen">
   <div class="hd">
-    <div class="brand"><i></i>딸깍<span class="simbadge">시뮬레이션</span></div>
+    <div class="brand"><i></i>딸깍<span class="simbadge">시뮬레이션</span><button id="prefBtn" class="gear" aria-label="환경설정">⚙</button></div>
     <div class="steps"><span class="on">1 장소·컷</span><span>2 카메라 설정</span><span>3 촬영</span></div>
     <h1>어디서 찍어요?</h1>
     <p>장소를 고르면 그 장소에서 잘 나오는 컷을 사람 모양으로 보여 드려요.</p>
@@ -218,12 +226,26 @@ body.sim .simbadge{display:inline-block}
   </div>
   <div class="body">
     <div id="setPv"></div>
-    <div class="sec"><h3>줌 배율</h3><div class="seg" id="segZoom"></div></div>
+    <div class="phoneLine"><span id="phoneLine"></span><button id="phoneChange">바꾸기</button></div>
+    <div class="sec"><h3>줌 배율</h3><div class="seg" id="segZoom"></div><div class="lensInfo" id="lensInfo"></div></div>
     <div class="sec"><h3>화면 비율</h3><div class="seg" id="segAr"></div></div>
     <div class="sec"><h3>카메라</h3><div class="seg" id="segCam"></div></div>
     <div class="sec"><h3>도움 기능</h3><div class="seg" id="segOpt"></div></div>
     <button id="startBtn">촬영 시작</button>
     <div id="status"></div>
+  </div>
+</section>
+
+<!-- 환경설정 -->
+<section id="sPref" class="screen">
+  <div class="hd">
+    <h1><button id="prefBack" aria-label="돌아가기">‹</button>환경설정</h1>
+    <p>폰 기종을 고르면 그 폰 렌즈의 화각으로 거리 안내와 시뮬레이션을 계산해요. 고른 값은 기억해 둬요.</p>
+  </div>
+  <div class="body">
+    <div class="sec"><h3>폰 기종</h3><div class="seg" id="segPhone"></div></div>
+    <div class="sec"><h3>이 폰의 렌즈와 화각</h3><table class="lensTbl" id="lensTbl"></table><p class="small" id="lensSrc"></p></div>
+    <div class="sec"><h3>이 폰 브라우저가 알려 준 값</h3><div class="small" id="devInfo"></div></div>
   </div>
 </section>
 
@@ -288,6 +310,6 @@ body.sim .simbadge{display:inline-block}
 <div id="toast"></div>
 <div id="rotate">폰을 세로로 들어 주세요.<br>세로 화면에서 앵글 가이드가 동작해요.</div>
 
-<script type="module" src="app.js?v=13"></script>
+<script type="module" src="app.js?v=14"></script>
 </body>
 </html>
