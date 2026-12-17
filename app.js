@@ -233,10 +233,12 @@ const PHONES = {
 const LONG_HALF = 17.31;   // 35mm 환산 4:3 화면 긴 변의 절반(mm): 대각 43.27mm × 0.8 ÷ 2
 const phone = () => PHONES[S.phone] || PHONES.s26u;
 const lensOf = z => phone().lenses.find(l => Math.abs(l.z - z) < .01);
-function lensMm(z) {
-  const P = phone(), l = lensOf(z);
-  if (S.facing === 'user') return P.front * z;
-  return l && l.mm ? l.mm : P.main * z;
+// 렌즈 mm가 적힌 배율이면 그 값, 아니면 그보다 낮은 배율 중 가장 가까운 실제 렌즈를 가운데만 잘라 쓴다고 보고 계산
+function lensMm(z, forFront = S.facing === 'user') {
+  const P = phone();
+  if (forFront) return P.front * z;
+  const base = P.lenses.filter(l => l.mm && l.z <= z + .01).sort((a, b) => b.z - a.z)[0];
+  return base ? base.mm * z / base.z : P.main * z;
 }
 const fovDeg = (mm, half) => Math.round(2 * Math.atan(half / mm) * 180 / Math.PI);
 function lensText(z) {
@@ -345,7 +347,7 @@ function buildPref() {
   });
   const P = phone();
   $('#lensTbl').innerHTML = '<tr><th>배율</th><th>렌즈</th><th>35mm 환산</th><th>세로 화각</th></tr>' +
-    P.lenses.map(l => { const mm = Math.round(l.mm || P.main * l.z);
+    P.lenses.map(l => { const mm = Math.round(lensMm(l.z, false));
       return `<tr><td><b>${fmtZ(l.z)}</b></td><td>${l.name || '디지털 줌'}${l.note ? `<br><small style="opacity:.6">${l.note}</small>` : ''}</td><td>${mm}mm${l.mm ? '' : ' (계산)'}</td><td>약 ${fovDeg(mm, LONG_HALF)}°</td></tr>`; }).join('');
   $('#lensSrc').textContent = `출처: ${P.src}. 세로 화각은 4:3 사진의 긴 변 기준이에요. 셀카는 ${P.front}mm로 계산해요.`;
   showDevInfo();
