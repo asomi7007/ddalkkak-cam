@@ -68,6 +68,7 @@ const SHOTS = {
   doorframe:{ name: '문틀 액자', sil: 'feet', bot: 'feet', h: '가슴 높이', zoom: 1, top: .36, bottom: .84, cx: .5, pitch: [-4, 6], key: '문틀을 액자처럼', pose: '문틀 안에서 몸을 비스듬히 돌려 서요', fg: '<path d="M0 0h90v120H0zM20 18v102h50V18z" fill="#5a2f22" fill-rule="evenodd" opacity=".88"/>' },
   corridor: { name: '복도 가운데', sil: 'feet', bot: 'feet', h: '가슴 높이', zoom: 1, top: .42, bottom: .84, cx: .5, pitch: [-4, 6], key: '복도 가운데에 대칭으로', pose: '복도 가운데에서 천천히 걸어 나와요' },
   stairsdown:{ name: '계단 내려오기', sil: 'feet', bot: 'feet', h: '가슴 높이', zoom: 1, top: .20, bottom: .92, cx: .5, pitch: [-4, 8], key: '정중앙에서 한 계단씩', pose: '옷자락을 잡고 몸을 비스듬히 틀어 한 계단씩 내려와요' },
+  colonnade:{ name: '기둥 사이 기대기', sil: 'hips', bot: 'hips', h: '가슴 높이', zoom: 1, top: .16, bottom: .97, cx: 'thirds', pitch: [-4, 8], key: '기둥이 반복되게 한쪽에', pose: '기둥에 어깨만 가볍게 대고 한쪽 다리를 굽혀요' },
   ticket:   { name: '티켓 원근', sil: 'feet', bot: 'feet', h: '머리 위', zoom: 1, top: .26, bottom: .80, cx: .44, pitch: [10, 26], key: '티켓을 렌즈 가까이', pose: '티켓을 카메라 쪽으로 내밀고 웃어요', fg: '<g transform="rotate(-12 70 92)"><rect x="50" y="78" width="40" height="26" rx="3" fill="#fff" stroke="#c9d6e3"/><rect x="50" y="78" width="40" height="7" rx="3" fill="#4a90d9"/><path d="M78 88v14" stroke="#c9d6e3" stroke-dasharray="2 2"/></g>' },
   carrier:  { name: '캐리어 끌며 걷기', sil: 'feet', bot: 'feet', h: '허리 높이', zoom: 1, top: .26, bottom: .92, cx: 'thirds', pitch: [-6, 6], key: '전광판 정면 말고 옆으로', pose: '캐리어를 끌고 옆으로 걸어가며 고개를 돌려요' },
 };
@@ -145,7 +146,7 @@ const SCENES = [
      <rect width="90" height="120" fill="url(#${g})"/><path d="M0 70l22-26 18 16 22-30 28 34v56H0z" fill="#8aa6b8"/>
      <g fill="#fff" opacity=".85"><ellipse cx="20" cy="74" rx="24" ry="6"/><ellipse cx="66" cy="70" rx="26" ry="6"/></g>
      <path d="M0 92q30-12 60-4t30 0v32H0z" fill="#6fa35c"/><path d="M50 92l22-4 10 4" fill="#7d7468"/><rect x="22" y="70" width="2.4" height="20" fill="#5b4632"/><circle cx="23" cy="66" r="7" fill="#3f7a45"/>`); } },
-  { id: 'hanok', name: '전통건축', sub: '문틀 액자·복도', shots: ['doorframe', 'corridor', 'stairsdown', 'pillar'], bg: () =>
+  { id: 'hanok', name: '전통건축', sub: '문틀 액자·복도', shots: ['doorframe', 'corridor', 'stairsdown', 'colonnade'], bg: () =>
     `<rect width="90" height="120" fill="#efe2cc"/><path d="M0 0h90v14H0z" fill="#3b3b3b"/><path d="M0 14h90l-6 8H6z" fill="#8a3324"/>
      <g fill="#9c3b28"><rect x="6" y="22" width="6" height="74"/><rect x="78" y="22" width="6" height="74"/><rect x="26" y="34" width="4" height="54"/><rect x="60" y="34" width="4" height="54"/></g>
      <rect x="30" y="34" width="30" height="54" fill="#d9c7a7"/><g stroke="#b59a74" stroke-width=".8"><path d="M30 52h30M30 70h30M45 34v54"/></g>
