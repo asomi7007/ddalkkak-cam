@@ -41,7 +41,7 @@ const SHOTS = {
   pillar:   { name: '기둥 기대기', sil: 'hips', bot: 'hips', h: '가슴 높이', zoom: 1, top: .14, bottom: .97, cx: 'thirds', pitch: [-4, 8], key: '승강장 길게 + 한쪽', pose: '기둥에 어깨를 기대고 폰을 가볍게 들어요' },
   train:    { name: '열차 옆모습', sil: 'hips', bot: 'hips', h: '가슴 높이', zoom: 1, top: .30, bottom: .98, cx: .56, pitch: [-4, 8], key: '열차 들어올 때 찰칵', pose: '열차 쪽을 보며 옆으로 서서 음료를 들어요' },
   payphone: { name: '공중전화', sil: 'hips', bot: 'hips', h: '가슴 높이', zoom: 1, top: .12, bottom: .97, cx: .45, pitch: [-4, 8], key: '수화기 들고 빈티지하게', pose: '수화기를 귀에 대고 전화기에 팔을 올려요' },
-  lookback: { name: '쳐다보기', sil: 'chest', bot: 'chest', h: '눈높이', zoom: 1, top: .16, bottom: .97, cx: .42, pitch: [-2, 10], key: '부른 순간 돌아보기', pose: '걷다가 이름을 부르면 고개만 돌려요' },
+  lookback: { name: '쳐다보기', sil: 'chest', bot: 'chest', h: '눈높이', zoom: 2, top: .16, bottom: .97, cx: .42, pitch: [-2, 10], key: '부른 순간 돌아보기', pose: '걷다가 이름을 부르면 고개만 돌려요' },
   vendback: { name: '고르는 뒷모습', sil: 'feet', bot: 'feet', h: '가슴 높이', zoom: 1, top: .28, bottom: .93, cx: .5, pitch: [-6, 8], key: '자판기를 가운데에', pose: '자판기를 보며 음료를 고르는 척 손을 뻗어요' },
   vendreach:{ name: '손 뻗기 옆모습', sil: 'hips', bot: 'hips', h: '가슴 높이', zoom: 1.2, top: .32, bottom: .98, cx: 'thirds', pitch: [-4, 8], key: '버튼 누르는 손이 보이게', pose: '몸을 옆으로 두고 버튼을 손가락으로 눌러요' },
   venddrink:{ name: '마시는 척', sil: 'hips', bot: 'hips', h: '눈높이', zoom: 1, top: .26, bottom: .98, cx: 'thirds', pitch: [-4, 8], key: '자판기 불빛을 배경으로', pose: '뽑은 음료를 마시는 척 입에 대요' },
@@ -61,7 +61,7 @@ const SHOTS = {
   lakeedge: { name: '물 여백 크게', sil: 'feet', bot: 'feet', h: '가슴 높이', zoom: 1.5, top: .52, bottom: .84, cx: .28, pitch: [-6, 6], horizon: .62, key: '물과 하늘을 크게, 사람은 작게', pose: '난간에 기대어 물 쪽을 바라봐요' },
   flowerfg: { name: '꽃 사이로', sil: 'hips', bot: 'hips', h: '쪼그려 앉은 허리 높이', zoom: 2, top: .20, bottom: .98, cx: 'thirds', pitch: [-10, 4], key: '꽃 한 송이를 렌즈 앞에', pose: '꽃을 향해 손을 뻗어요', fg: '<g opacity=".92"><circle cx="10" cy="104" r="12" fill="#ff8fb1"/><circle cx="26" cy="112" r="10" fill="#ffb3c7"/><circle cx="80" cy="108" r="13" fill="#ffd166"/><circle cx="66" cy="116" r="9" fill="#ff8fb1"/></g>' },
   flowerlow:{ name: '꽃 아래 올려 찍기', sil: 'hips', bot: 'hips', h: '무릎 높이', zoom: 1, top: .34, bottom: .98, cx: 'thirds', pitch: [-24, -8], key: '꽃 아래에서 위로', pose: '고개를 들어 꽃을 올려다봐요', fg: '<g opacity=".92"><circle cx="8" cy="8" r="12" fill="#ffd166"/><circle cx="26" cy="2" r="10" fill="#ff8fb1"/><circle cx="78" cy="6" r="13" fill="#ffd166"/><circle cx="62" cy="0" r="8" fill="#ffb3c7"/></g>' },
-  sun30:    { name: '햇빛 30도', sil: 'chest', bot: 'chest', h: '눈높이', zoom: 1.5, top: .16, bottom: .97, cx: 'thirds', pitch: [-2, 10], key: '해를 30도 비스듬히 받기', pose: '해 쪽으로 몸을 30도 돌리고 어깨 너머로 돌아봐요' },
+  sun30:    { name: '햇빛 30도', sil: 'chest', bot: 'chest', h: '눈높이', zoom: 2, top: .16, bottom: .97, cx: 'thirds', pitch: [-2, 10], key: '해를 30도 비스듬히 받기', pose: '해 쪽으로 몸을 30도 돌리고 어깨 너머로 돌아봐요' },
   peak:     { name: '바위 끝 작게', sil: 'feet', bot: 'feet', h: '가슴 높이', zoom: 1, top: .56, bottom: .76, cx: .66, pitch: [-6, 6], key: '사람은 작게, 산과 하늘은 크게', pose: '바위 끝에 서서 팔을 살짝 벌려요' },
   lonetree: { name: '홀로 선 나무 옆', sil: 'feet', bot: 'feet', h: '가슴 높이', zoom: 1.5, top: .48, bottom: .84, cx: .36, pitch: [-6, 6], key: '나무 옆에 작게', pose: '나무 옆에 서서 능선 쪽을 바라봐요' },
   trailback:{ name: '오솔길 뒷모습', sil: 'feet', bot: 'feet', h: '가슴 높이', zoom: 1.5, top: .46, bottom: .78, cx: .5, pitch: [-6, 6], key: '멀어지며 걷는 뒷모습', pose: '길을 따라 천천히 걸어가요' },
@@ -273,7 +273,7 @@ if (!S.ar) S.ar = phone().ratio;   // 비율을 직접 고른 적이 없으면 �
 function go(id) {
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
   S.screen = id;
-  if (id === 'shoot') { layout(); resetGuide(); }
+  if (id === 'shoot') { layout(); resetGuide(); $('#lgRed').textContent = `빨간 선: ${LAB[S.shot.bot]} 자리`; }
 }
 
 // 1단계: 장소
@@ -427,7 +427,7 @@ function layout() {
   if (SIM) { simcv.width = cv.width; simcv.height = cv.height; }
 }
 addEventListener('resize', () => { if (S.screen === 'shoot') layout(); });
-function resetGuide() { S.D = null; S.Bs = null; S.okSince = 0; S.cueKey = ''; S.shownK = null; S.shownSt = 0; S.pendK = null; S.distSteps = null; }
+function resetGuide() { S.D = null; S.Bs = null; S.okSince = 0; S.cueKey = ''; S.shownK = null; S.shownSt = 0; S.pendK = null; S.distSteps = null; S.lastBox = null; }
 
 function coverMap() {
   // 카메라 영상이 없으면(시뮬레이션) 브라우저가 실제로 주는 세로 영상 모양을 가정: 9:16이면 1080×1920, 그 밖은 1440×1920
@@ -580,34 +580,48 @@ function distText(B, sc) {
 }
 function evaluate(m, B, T, att) {
   const front = S.facing === 'user';
-  if (!B) return { cue: { k: 'find', st: 0, t: '딸을 화면 안에 담아 주세요', s: '머리부터 어깨까지 보이면 바로 안내해요' }, score: 0, ok: false };
+  if (!B) {
+    // 놓치기 직전 위치로 방향을 알려 줘요(머리가 위로 나갔으면 위로, 옆으로 나갔으면 그쪽으로)
+    const L = S.lastBox;
+    if (L && !front) {
+      if (L.cx > .82 || L.cx < .18) { const r = L.cx > .5; return { cue: { k: r ? 'right' : 'left', st: 0, t: r ? '카메라를 오른쪽으로' : '카메라를 왼쪽으로', s: '딸이 그쪽으로 화면을 벗어났어요' }, score: 0, ok: false }; }
+      if (L.top < .1) return { cue: { k: 'up', st: 0, t: '카메라를 위로 기울여요', s: '딸 머리가 화면 위로 나갔어요' }, score: 0, ok: false };
+      if (L.top > .6) return { cue: { k: 'down', st: 0, t: '카메라를 아래로 기울여요', s: '딸이 화면 아래로 나갔어요' }, score: 0, ok: false };
+    }
+    return { cue: { k: 'find', st: 0, t: '딸을 화면 안에 담아 주세요', s: '머리부터 어깨까지 보이면 바로 안내해요' }, score: 0, ok: false };
+  }
+  S.lastBox = { cx: B.cx, top: B.top };
   const errs = [];
   const sc = B.s / T.s - 1;
-  // ① 거리
-  if (!B.visible) errs.push({ st: 1, e: 9, c: { k: 'out', t: sc > .08 ? `뒤로 ${distText(B, sc)}` : '뒤로 물러나요', s: `${LAB[m.bot]}까지 화면에 들어오게` } });
-  else errs.push({ st: 1, e: Math.abs(sc) / .075 * 1.15, c: sc > 0 ? { k: 'out', t: `뒤로 ${distText(B, sc)}`, s: '딸이 실루엣보다 커요' } : { k: 'in', t: `앞으로 ${distText(B, sc)}`, s: '딸이 실루엣보다 작아요' } });
+  // ① 거리: 노란 선과 흰 실루엣의 크기
+  if (!B.visible) {
+    // 기준 부위가 화면 밖: 딸이 이미 너무 크면 뒤로, 크기가 맞거나 작으면 화면이 위를 보고 있어서 잘린 것이라 아래로 기울이기
+    if (sc > .2 || front) errs.push({ st: 1, e: 9, c: { k: 'out', t: sc > .08 ? `뒤로 ${distText(B, sc)}` : '뒤로 물러나요', s: `${LAB[m.bot]}까지 화면에 들어오게` } });
+    else errs.push({ st: 1, e: 9, c: { k: 'down', t: '카메라를 아래로 기울여요', s: `${LAB[m.bot]}까지 화면에 들어오게` } });
+  }
+  else errs.push({ st: 1, e: Math.abs(sc) / .09 * 1.15, c: sc > 0 ? { k: 'out', t: `뒤로 ${distText(B, sc)}`, s: '노란 선이 흰 실루엣보다 커요' } : { k: 'in', t: `앞으로 ${distText(B, sc)}`, s: '노란 선이 흰 실루엣보다 작아요' } });
   const midErr = (B.top + B.bottom) / 2 - (T.top + T.mb) / 2;
   const dx = B.cx - T.cx;
-  // ② 높이·좌우
-  if (att && !front) {
-    const [lo, hi] = m.pitch;
-    if (att.down > hi) errs.push({ st: 2, e: (att.down - hi) / 4 * .9, c: { k: 'lower', t: `폰을 ${m.h}로 내려요`, s: '화면이 살짝 위를 보게' } });
-    else if (att.down < lo) errs.push({ st: 2, e: (lo - att.down) / 4 * .9, c: { k: 'raise', t: `폰을 ${m.h}로 올려요`, s: '화면이 살짝 아래를 보게' } });
-  } else {
-    errs.push({ st: 2, e: Math.abs(midErr) / .035, c: midErr > 0 ? { k: 'down', t: '카메라를 아래로', s: '딸이 실루엣보다 아래에 있어요' } : { k: 'up', t: '카메라를 위로', s: '딸이 실루엣보다 위에 있어요' } });
-  }
+  // ② 위치: 노란 선을 흰 실루엣 위에 겹치기(좌우는 방향, 위아래는 기울기)
   {
     const dir = (dx > 0) !== front ? 'right' : 'left';
-    errs.push({ st: 2, e: Math.abs(dx) / .04, c: front ? { k: dir, t: dir === 'right' ? '오른쪽으로 한 걸음' : '왼쪽으로 한 걸음', s: '딸이 움직여 주세요' } : { k: dir, t: dir === 'right' ? '카메라를 오른쪽으로' : '카메라를 왼쪽으로', s: '폰을 그 방향으로 돌려요' } });
+    errs.push({ st: 2, e: Math.abs(dx) / .05, c: front ? { k: dir, t: dir === 'right' ? '오른쪽으로 한 걸음' : '왼쪽으로 한 걸음', s: '딸이 움직여 주세요' } : { k: dir, t: dir === 'right' ? '카메라를 오른쪽으로' : '카메라를 왼쪽으로', s: '노란 선이 흰 실루엣 쪽으로 가게 폰을 돌려요' } });
   }
-  // ③ 기울기·수평
+  const tilt = midErr > 0
+    ? { k: 'down', t: '카메라를 아래로 살짝 기울여요', s: '노란 선이 흰 실루엣보다 아래에 있어요' }
+    : { k: 'up', t: '카메라를 위로 살짝 기울여요', s: '노란 선이 흰 실루엣보다 위에 있어요' };
+  // 기울기가 이미 이 앵글 범위를 10도 넘게 벗어났는데 같은 쪽으로 더 기울여야 하면, 기울이는 대신 폰 높이를 바꾸게 해요
   if (att && !front) {
     const [lo, hi] = m.pitch;
-    const pitchLo = att.down < lo + 2, pitchHi = att.down > hi - 2;
-    let c;
-    if (midErr > 0) c = pitchHi ? { k: 'lower', t: '폰을 조금 더 낮게', s: '기울이지 말고 높이만' } : { k: 'down', t: '카메라를 아래로 살짝 기울여요', s: '딸이 실루엣보다 아래에 있어요' };
-    else c = pitchLo ? { k: 'raise', t: '폰을 조금 더 높이', s: '기울이지 말고 높이만' } : { k: 'up', t: '카메라를 위로 살짝 기울여요', s: '딸이 실루엣보다 위에 있어요' };
-    errs.push({ st: 3, e: Math.abs(midErr) / .035, c });
+    if (midErr < 0 && att.down < lo - 10) Object.assign(tilt, { k: 'raise', t: `폰을 ${m.h}로 올려요`, s: '노란 선이 흰 실루엣보다 위에 있어요. 기울이지 말고 높이만' });
+    if (midErr > 0 && att.down > hi + 10) Object.assign(tilt, { k: 'lower', t: `폰을 ${m.h}로 내려요`, s: '노란 선이 흰 실루엣보다 아래에 있어요. 기울이지 말고 높이만' });
+  }
+  errs.push({ st: 2, e: Math.abs(midErr) / .045, c: tilt });
+  // ③ 높이와 수평: 겹친 상태에서 폰 기울기가 이 앵글 범위를 벗어나면 폰 높이가 틀린 것
+  if (att && !front) {
+    const [lo, hi] = m.pitch;
+    if (att.down > hi) errs.push({ st: 3, e: (att.down - hi) / 4, c: { k: 'lower', t: `폰을 ${m.h}로 내려요`, s: '내린 뒤 노란 선이 다시 흰 실루엣에 겹치게 기울여요' } });
+    else if (att.down < lo) errs.push({ st: 3, e: (lo - att.down) / 4, c: { k: 'raise', t: `폰을 ${m.h}로 올려요`, s: '올린 뒤 노란 선이 다시 흰 실루엣에 겹치게 기울여요' } });
     const r = att.roll;
     if (Math.abs(r) > 2.5) errs.push({ st: 3, e: Math.abs(r) / 3 * .8, c: { k: r > 0 ? 'ccw' : 'cw', t: '수평을 맞춰요', s: r > 0 ? '왼쪽으로 살짝 돌려요' : '오른쪽으로 살짝 돌려요' } });
   }
@@ -728,6 +742,10 @@ function draw(m, B, T, ev, att, t) {
     if (!S.Bs) S.Bs = g.slice();
     for (let i = 0; i < 3; i++) S.Bs[i] += (g[i] - S.Bs[i]) * .25;
     silhouette(S.Bs[0] * W, S.Bs[1] * H, S.Bs[2] * H, CUT[m.sil] + (m.sil === 'sit' ? 0 : 0), { stroke: '#ffd60a', lw: 4 * d, shadow: 'rgba(0,0,0,.55)', blur: 6 * d });
+    // 노란 선의 기준 부위(발끝·허리·가슴)에도 짧은 노란 줄: 이 줄을 빨간 선에 얹으면 돼요
+    const yb = (S.Bs[1] + (UNIT[m.bot] - HEAD_Y) * S.Bs[2]) * H, yw = 22 * S.Bs[2] * H;
+    ctx.save(); ctx.strokeStyle = '#ffd60a'; ctx.lineWidth = 4 * d; ctx.lineCap = 'round'; ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = 6 * d;
+    ctx.beginPath(); ctx.moveTo(S.Bs[0] * W - yw, yb); ctx.lineTo(S.Bs[0] * W + yw, yb); ctx.stroke(); ctx.restore();
   } else if (!B) S.Bs = null;
 }
 
@@ -846,7 +864,7 @@ $('#bShare').onclick = async () => {
 // 화면 속 딸의 위치는 실제 카메라처럼 원근으로 계산하고, 안내 판단은 실제 촬영과 같은 함수를 씁니다.
 const simcv = $('#simcv'), sctx = simcv.getContext('2d');
 const DEG = Math.PI / 180, SIM_W = 900, SIM_H = 1200;
-const SIM_LIM = { d: [1, 16], h: [.15, 2.1], pitch: [-45, 45], yaw: [-35, 35], roll: [-20, 20] };
+const SIM_LIM = { d: [.5, 16], h: [.15, 2.1], pitch: [-45, 45], yaw: [-35, 35], roll: [-20, 20] };
 function simInit() {
   const T = targetOf(S.shot, 1 / 3);
   const frac = T.s * (UNIT.feet - HEAD_Y);                       // 목표 실루엣의 전신 키(화면 높이 비율)
@@ -920,10 +938,12 @@ function simStart() {
     toast('아래 버튼이나 화면 끌기로 아빠 폰을 움직여 보세요');
   }
 }
+// 한 번 누를 때 움직이는 양: 거리는 4%, 방향·기울기는 지금 화각의 5%라서 어느 배율에서도 맞출 자리를 건너뛰지 않아요
+const simStepA = () => halfFov() / DEG * .05;
 const SIM_ACT = {
-  back: s => s.d += .35, fwd: s => s.d -= .35, yl: s => s.yaw -= 3, yr: s => s.yaw += 3,
-  rl: s => s.roll -= 1.5, rr: s => s.roll += 1.5, hd: s => s.h -= .1, hu: s => s.h += .1,
-  pd: s => s.pitch += 3, pu: s => s.pitch -= 3,
+  back: s => s.d *= 1.04, fwd: s => s.d /= 1.04, yl: s => s.yaw -= simStepA(), yr: s => s.yaw += simStepA(),
+  rl: s => s.roll -= 1, rr: s => s.roll += 1, hd: s => s.h -= .05, hu: s => s.h += .05,
+  pd: s => s.pitch += simStepA(), pu: s => s.pitch -= simStepA(),
 };
 function simAct(a) {
   if (!S.sim) return;

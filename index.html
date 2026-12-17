@@ -118,6 +118,13 @@ svg{display:block}
 
 /* 아래 안내 줄 */
 #bottom{flex:none;padding:8px 12px calc(10px + var(--sab))}
+#legend{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;font-size:11.5px;font-weight:700;opacity:.9;margin-bottom:6px}
+#legend span{display:flex;align-items:center;gap:5px;white-space:nowrap}
+#legend i{display:inline-block;width:16px;height:0;border-top:3px solid}
+#legend b{font-weight:700}
+#legend .ly i{border-color:#ffd60a}
+#legend .lw i{border-color:#fff;border-top-style:dashed}
+#legend .lr i{border-color:#ff3b30;border-top-style:dashed}
 #stage{display:flex;gap:6px;justify-content:center}
 #stage span{font-size:12.5px;font-weight:800;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.08);opacity:.5;transition:.4s}
 #stage span.now{background:#fff;color:#000;opacity:1}
@@ -280,7 +287,8 @@ body.sim .simbadge{display:inline-block}
         <div class="grp"><b>처음 위치</b><div><button data-a="reset">다시</button></div></div>
       </div>
     </div>
-    <div id="stage"><span data-s="1">거리</span><span data-s="2">높이·좌우</span><span data-s="3">기울기</span></div>
+    <div id="legend"><span class="ly"><i></i>노란 선: 지금 딸</span><span class="lw"><i></i>흰 점선: 맞출 자리</span><span class="lr"><i></i><b id="lgRed">빨간 선: 발끝 자리</b></span></div>
+    <div id="stage"><span data-s="1">거리</span><span data-s="2">위치</span><span data-s="3">높이·수평</span></div>
     <div id="cue"><div class="ic"></div><div class="tx"><div id="cueT">카메라 준비 중</div><small id="cueS"></small></div></div>
     <div id="row">
       <button id="thumb" aria-label="찍은 사진 보기"><em id="cnt">0</em></button>
@@ -310,6 +318,6 @@ body.sim .simbadge{display:inline-block}
 <div id="toast"></div>
 <div id="rotate">폰을 세로로 들어 주세요.<br>세로 화면에서 앵글 가이드가 동작해요.</div>
 
-<script type="module" src="app.js?v=15"></script>
+<script type="module" src="app.js?v=16"></script>
 </body>
 </html>
