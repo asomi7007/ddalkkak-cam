@@ -201,6 +201,20 @@ body.sim .simbadge{display:inline-block}
 #rotate{position:fixed;inset:0;z-index:40;background:#000;display:none;place-items:center;text-align:center;font-size:18px;font-weight:700;padding:30px}
 @media (orientation:landscape) and (max-height:520px){#rotate{display:grid}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important}}
+/* 자동 테마 */
+.card.autoc{outline:2px solid #ffd60a;outline-offset:-2px}
+#autoBar{display:none;position:absolute;left:50%;top:54px;transform:translateX(-50%);z-index:2;align-items:stretch;gap:0;background:rgba(0,0,0,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:16px;max-width:calc(100% - 20px)}
+body.auto #autoBar{display:flex}
+body.auto #vf{touch-action:none}
+#autoBar button{background:none;border:0;color:#fff;font:inherit}
+#abPrev,#abNext{font-size:30px;line-height:1;padding:0 14px;font-weight:300}
+#abMid{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px 4px;min-width:150px}
+#abMid b{font-size:15px;font-weight:800;white-space:nowrap}
+#abMid small{font-size:11px;opacity:.75;white-space:nowrap}
+#autoBar.pop{animation:abpop .5s ease}
+@keyframes abpop{0%{transform:translateX(-50%) scale(.92);background:rgba(255,214,10,.55)}100%{transform:translateX(-50%) scale(1)}}
+.autoOnly{display:none}
+body.auto .autoOnly{display:block}
 </style>
 </head>
 <body>
@@ -273,6 +287,7 @@ body.sim .simbadge{display:inline-block}
         <button class="chip" id="shotChip">‹ <span id="chipA"></span><small id="chipB"></small></button>
         <div class="r"><button class="chip" id="muteChip" aria-label="무음 켜고 끄기">무음</button><button class="chip" id="zoomChip">1×</button><button class="chip" id="setChip" aria-label="카메라 설정">설정</button></div>
       </div>
+      <div id="autoBar"><button id="abPrev" aria-label="이전 추천 컷">‹</button><button id="abMid"><b id="abName">장면 보는 중</b><small id="abSub">딸과 배경을 함께 비춰 주세요</small></button><button id="abNext" aria-label="다음 추천 컷">›</button></div>
     </div>
   </main>
   <footer id="bottom">
@@ -285,6 +300,7 @@ body.sim .simbadge{display:inline-block}
         <div class="grp"><b>폰 높이</b><div><button data-a="hd">낮게</button><button data-a="hu">높게</button></div></div>
         <div class="grp"><b>폰 기울기</b><div><button data-a="pd">아래로</button><button data-a="pu">위로</button></div></div>
         <div class="grp"><b>처음 위치</b><div><button data-a="reset">다시</button></div></div>
+        <div class="grp autoOnly"><b>샘플 장면</b><div><button data-a="scene">바꾸기</button></div></div>
       </div>
     </div>
     <div id="legend"><span class="ly"><i></i>노란 선: 지금 딸</span><span class="lw"><i></i>흰 점선: 맞출 자리</span><span class="lr"><i></i><b id="lgRed">빨간 선: 발끝 자리</b></span></div>
@@ -318,6 +334,6 @@ body.sim .simbadge{display:inline-block}
 <div id="toast"></div>
 <div id="rotate">폰을 세로로 들어 주세요.<br>세로 화면에서 앵글 가이드가 동작해요.</div>
 
-<script type="module" src="app.js?v=17"></script>
+<script type="module" src="app.js?v=18"></script>
 </body>
 </html>

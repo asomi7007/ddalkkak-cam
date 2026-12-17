@@ -253,6 +253,7 @@ const store = {
   set(k, v) { try { localStorage.setItem('dk.' + k, JSON.stringify(v)); } catch {} },
 };
 const S = {
+  autoMode: store.get('autoMode', false),
   scene: SCENES.find(s => s.id === store.get('scene', 'park')) || SCENES[1],
   shot: SHOTS[store.get('shot2', 'longleg')] || SHOTS.longleg,
   zoomWant: store.get('zoomWant', null),
@@ -277,9 +278,19 @@ function go(id) {
 }
 
 // 1단계: 장소
-$('#scenes').innerHTML = SCENES.map((sc, i) => `<button class="card" data-i="${i}">${sceneCard(sc)}<div class="lb"><b>${sc.name}</b><small>${sc.sub}</small></div></button>`).join('');
+function autoCard() {
+  const q = [SCENES[3], SCENES[0], SCENES[1], SCENES[5]].map((sc, i) => `<svg x="${(i % 2) * 45}" y="${(i >> 1) * 60}" width="45" height="60" viewBox="0 0 90 120" preserveAspectRatio="xMidYMid slice">${sc.bg()}</svg>`).join('');
+  return `<svg viewBox="0 0 90 120">${q}<rect width="90" height="120" fill="#000" opacity=".35"/>`
+    + silSvg(45, 22, .62, CUT.feet, 'fill="#fff" fill-opacity=".9"')
+    + `<g fill="none" stroke="#ffd60a" stroke-width="2.4" stroke-linecap="round"><path d="M8 20V8h12M82 20V8H70M8 100v12h12M82 100v12H70"/></g>`
+    + `<g fill="#fff"><path d="M14 58l-6 4 6 4zM76 58l6 4-6 4z"/></g></svg>`;
+}
+$('#scenes').innerHTML = `<button class="card autoc" data-i="auto">${autoCard()}<span class="zb">AUTO</span><div class="lb"><b>자동</b><small>카메라가 장면과 딸을 보고 컷을 골라요. 좌우로 밀면 다른 컷</small></div></button>`
+  + SCENES.map((sc, i) => `<button class="card" data-i="${i}">${sceneCard(sc)}<div class="lb"><b>${sc.name}</b><small>${sc.sub}</small></div></button>`).join('');
 $('#scenes').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.i === 'auto') { S.autoMode = true; store.set('autoMode', true); S.zoomWant = null; buildSetup(); go('sSet'); return; }
+  S.autoMode = false; store.set('autoMode', false);
   S.scene = SCENES[+b.dataset.i]; store.set('scene', S.scene.id);
   buildShots(); go('sShot');
 };
@@ -305,11 +316,19 @@ function seg(el, items, cur, on) {
 }
 function buildSetup() {
   const m = S.shot, sc = S.scene;
+  if (S.autoMode) {
+    $('#setPv').innerHTML = `<div class="card">${autoCard()}</div><div><span style="opacity:.7;font-weight:700">자동</span><b>장면 보고 컷 고르기</b><span class="key">좌우로 밀면 다른 컷</span>`
+      + `<div class="tipl"><em>아빠</em> 딸과 배경이 함께 보이게 비춰요.<br><em>딸</em> 찍고 싶은 자리에 서요.</div></div>`;
+    $('#segZoom').innerHTML = '<button class="on" disabled>컷마다 자동</button>';
+    $('#segZoom').onclick = null;
+    $('#lensInfo').textContent = '고른 컷의 추천 배율로 자동으로 바꿔요.';
+  } else {
   $('#setPv').innerHTML = `<div class="card">${shotCard(sc, m, true)}</div><div><span style="opacity:.7;font-weight:700">${sc.name}</span><b>${m.name}</b><span class="key">${m.key}</span>`
     + `<div class="tipl"><em>아빠</em> 폰을 ${m.h}로 맞춰요.<br><em>딸</em> ${m.pose}.</div></div>`;
   if (S.zoomWant == null) S.zoomWant = m.zoom;
   seg($('#segZoom'), phoneZooms(m.zoom).map(z => [z, fmtZ(z), z === m.zoom]), S.zoomWant, v => { S.zoomWant = +v; store.set('zoomWant', S.zoomWant); });
   $('#lensInfo').textContent = lensText(S.zoomWant);
+  }
   $('#phoneLine').innerHTML = `폰: <b>${phone().name}</b>`;
   seg($('#segAr'), [['9:16', '9:16'], ['3:4', '3:4'], ['1:1', '1:1']], S.ar, v => { S.ar = v; store.set('ar', v); });
   seg($('#segCam'), [['environment', '후면'], ['user', '전면(셀카)']], S.facing, v => { S.facing = v; store.set('facing', v); });
@@ -331,7 +350,7 @@ function markMute() { const m = $('#muteChip'); if (m) { m.textContent = S.mute 
 const buzz = p => { if (S.vib && navigator.vibrate) navigator.vibrate(p); };
 $('#muteChip').onclick = () => toggleOpt('mute');
 markMute();
-$('#setBack').onclick = () => { buildShots(); go('sShot'); };
+$('#setBack').onclick = () => { if (S.autoMode) { go('sScene'); return; } buildShots(); go('sShot'); };
 
 // ───────── 환경설정 ─────────
 let prefFrom = 'sScene';
@@ -380,7 +399,7 @@ if (store.get('phone', null) == null) {
 const status = t => { $('#status').textContent = t; };
 $('#startBtn').onclick = async () => {
   const btn = $('#startBtn');
-  if (SIM) { S.facing = 'environment'; enterShoot(); simStart(); return; }
+  if (SIM) { S.facing = 'environment'; enterShoot(); simStart(); if (S.autoMode) autoStart(); else autoStop(); return; }
   btn.disabled = true;
   try { if (typeof DeviceMotionEvent !== 'undefined' && DeviceMotionEvent.requestPermission) await DeviceMotionEvent.requestPermission(); } catch {}
   addEventListener('devicemotion', onMotion);
@@ -395,6 +414,7 @@ $('#startBtn').onclick = async () => {
   }
   btn.disabled = false; status('');
   enterShoot();
+  if (S.autoMode) autoStart(); else autoStop();
   await applyWantedZoom();
   if (!S.landmarker && !S.loadingModel) {
     S.loadingModel = true;
@@ -775,6 +795,7 @@ function loop(t) {
     if (S.P && t - S.lastSeen > 700) { S.P = null; S.lostLong = true; S.distSteps = null; }
     B = S.P ? bodyBox(S.P, m) : null;
   }
+  if (A.on) { autoTick(t, B); if (S.shot !== m) return; }
   const T = targetBox(m, B);
   const att = SIM ? { down: S.sim.pitch, roll: S.sim.roll } : S.motionSeen ? attitude() : null;
   const ev = (S.landmarker || S.preview || SIM) ? evaluate(m, B, T, att)
@@ -932,9 +953,10 @@ function simDraw() {
 }
 function simStart() {
   S.zoom = S.zoomWant ?? S.shot.zoom; markZoom();
-  const key = S.scene.id + '/' + S.shot.id + '/' + S.phone;
+  if (S.autoMode && !A.simScene) A.simScene = SCENES[Math.floor(Math.random() * SCENES.length)];
+  const key = S.autoMode ? 'auto/' + A.simScene.id + '/' + S.phone : S.scene.id + '/' + S.shot.id + '/' + S.phone;
   if (!S.sim || S.simKey !== key) {
-    S.simKey = key; S.sim = simInit(); S.sim.bg = simBg(S.scene); S.simHome = { ...S.sim };
+    S.simKey = key; S.sim = simInit(); S.sim.bg = simBg(S.autoMode ? A.simScene : S.scene); S.simHome = { ...S.sim };
     toast('아래 버튼이나 화면 끌기로 아빠 폰을 움직여 보세요');
   }
 }
@@ -948,6 +970,12 @@ const SIM_ACT = {
 function simAct(a) {
   if (!S.sim) return;
   if (a === 'reset') { S.sim = { ...S.simHome }; resetGuide(); return; }
+  if (a === 'scene') {   // 자동 모드 연습용: 샘플 장면 바꾸기
+    const i = SCENES.indexOf(A.simScene);
+    A.simScene = SCENES[(i + 1) % SCENES.length]; S.sim.bg = simBg(A.simScene); S.simKey = 'auto/' + A.simScene.id + '/' + S.phone;
+    A.touched = false; A.cur = null; A.last = 0; A.sc = {};
+    toast(`샘플 장면: ${A.simScene.name}`); return;
+  }
   SIM_ACT[a]?.(S.sim);
   for (const [k, [lo, hi]] of Object.entries(SIM_LIM)) S.sim[k] = Math.min(hi, Math.max(lo, S.sim[k]));
 }
@@ -967,13 +995,193 @@ if (SIM) {
   $('#simPad').addEventListener('contextmenu', e => e.preventDefault());
   // 화면 끌기: 좌우로 끌면 폰 방향, 위아래로 끌면 폰 기울기(장면을 끄는 느낌)
   let drag = null;
-  vf.addEventListener('pointerdown', e => { if (e.target.closest('button') || !S.sim) return; drag = { x: e.clientX, y: e.clientY }; vf.setPointerCapture?.(e.pointerId); });
+  vf.addEventListener('pointerdown', e => { if (e.target.closest('button') || !S.sim || A.on) return; drag = { x: e.clientX, y: e.clientY }; vf.setPointerCapture?.(e.pointerId); });
   vf.addEventListener('pointermove', e => {
     if (!drag || !S.sim) return;
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag = { x: e.clientX, y: e.clientY };
     S.sim.yaw -= dx / S.cw * 30; S.sim.pitch -= dy / S.ch * 28; simAct('');
   });
   vf.addEventListener('pointerup', () => { drag = null; });
+}
+
+// ───────── 자동: 장면과 딸을 보고 컷 고르기 ─────────
+// 장면은 ① 사물 인식 모델(ImageNet 1000가지, 딸이 있는 자리는 가림)과 ② 색 분포(하늘·물·모래·풀·노란 잎·어두움)로 점수를 내고,
+// 컷은 장면 점수와 "지금 딸의 크기·위치가 그 컷의 흰 실루엣과 얼마나 가까운지"를 합쳐 순서를 매긴다.
+const CLS_MODEL = 'https://storage.googleapis.com/mediapipe-models/image_classifier/efficientnet_lite0/int8/1/efficientnet_lite0.tflite';
+const LABEL_SCENE = {
+  beach: ['seashore', 'sandbar', 'lakeside', 'breakwater', 'pier', 'dock', 'boathouse', 'canoe', 'speedboat', 'catamaran', 'lifeboat', 'yawl', 'schooner', 'paddle', 'wreck'],
+  mountain: ['alp', 'volcano', 'valley', 'cliff', 'promontory', 'mountain tent', 'geyser'],
+  park: ['park bench', 'picket fence', 'worm fence', 'stone wall', 'swing', 'maze', 'hay'],
+  flower: ['daisy', "lady's slipper", 'rapeseed', 'greenhouse', 'pot', 'hip', 'cardoon', 'vase', 'bee'],
+  street: ['traffic light', 'street sign', 'cab', 'trolleybus', 'parking meter', 'manhole cover', 'moped', 'motor scooter', 'barbershop', 'cinema', 'mailbox', 'limousine', 'police van'],
+  subway: ['passenger car', 'electric locomotive', 'bullet train', 'streetcar', 'pay-phone', 'turnstile', 'steam locomotive'],
+  vending: ['vending machine', 'slot'],
+  conv: ['grocery store', 'confectionery', 'refrigerator', 'shopping cart', 'shopping basket', 'pop bottle', 'water bottle', 'carton', 'packet'],
+  crossing: ['freight car', 'umbrella', 'traffic light'],
+  shop: ['bookshop', 'toyshop', 'library', 'bookcase', 'tobacco shop', 'shoe shop', 'comic book', 'book jacket'],
+  cafe: ['restaurant', 'coffee mug', 'espresso', 'cup', 'dining table', 'coffeepot', 'espresso maker', 'bakery', 'menu', 'plate', 'teapot', 'eggnog', 'trifle', 'ice cream'],
+  hanok: ['palace', 'monastery', 'church', 'bell cote', 'stupa', 'triumphal arch', 'dome', 'castle', 'altar', 'sliding door'],
+  airport: ['airliner', 'wing', 'airship', 'warplane'],
+  tree: ['acorn', 'buckeye'],
+};
+const A = { on: false, cls: null, clsLoading: false, last: 0, sc: {}, list: [], cur: null, touched: false, why: '', want: null, wantN: 0, simScene: null };
+const acv = document.createElement('canvas'); acv.width = 168; acv.height = 224;
+const actx = acv.getContext('2d', { willReadFrequently: true });
+async function loadClassifier() {
+  if (A.cls || A.clsLoading) return;
+  A.clsLoading = true;
+  try {
+    const { FilesetResolver, ImageClassifier } = await import(`${TV}/vision_bundle.mjs`);
+    const files = await FilesetResolver.forVisionTasks(`${TV}/wasm`);
+    A.cls = await ImageClassifier.createFromOptions(files, { baseOptions: { modelAssetPath: CLS_MODEL }, runningMode: 'IMAGE', maxResults: 20, scoreThreshold: .005 });
+  } catch (e) { A.clsErr = true; }   // 못 불러오면 색 분포만으로 고름
+}
+// 지금 화면(카메라에서 실제로 보이는 부분, 또는 시뮬레이션 화면)을 작은 그림으로 옮기고 딸 자리를 둘레 색으로 가림
+function grabFrame(B) {
+  const W = acv.width, H = acv.height;
+  if (SIM) actx.drawImage(simcv, 0, 0, W, H);
+  else {
+    const mp = coverMap();
+    actx.drawImage(video, -mp.ox / mp.sc, -mp.oy / mp.sc, S.cw / mp.sc, S.ch / mp.sc, 0, 0, W, H);
+  }
+  let d = actx.getImageData(0, 0, W, H).data, r = 0, g = 0, b = 0, n = 0;
+  for (let i = 0; i < d.length; i += 16) { r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; }
+  if (B) {
+    const full = (UNIT.feet - HEAD_Y) * B.s, hw = 17 * B.s;
+    actx.fillStyle = `rgb(${r / n | 0},${g / n | 0},${b / n | 0})`;
+    actx.fillRect((B.cx - hw) * W, (B.top - .02) * H, 2 * hw * W, (full + .04) * H);
+    d = actx.getImageData(0, 0, W, H).data;
+  }
+  return d;
+}
+// 색 분포 점수(0~1): 위쪽 하늘, 가운데 물, 아래 모래·풀, 노란 잎, 꽃 색, 어두움, 따뜻한 실내색, 회색 도시
+function colorFeat(d) {
+  const W = acv.width, H = acv.height, f = { sky: 0, water: 0, sand: 0, green: 0, yellow: 0, bloom: 0, dark: 0, warm: 0, gray: 0 };
+  let n = 0, nTop = 0, nMid = 0, nBot = 0;
+  for (let y = 0; y < H; y += 4) for (let x = 0; x < W; x += 4) {
+    const i = (y * W + x) * 4, r = d[i], g = d[i + 1], b = d[i + 2], yy = y / H;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), sat = mx ? (mx - mn) / mx : 0, lum = (r * .3 + g * .59 + b * .11) / 255;
+    n++; if (yy < .45) nTop++; else if (yy < .75) nMid++; else nBot++;
+    if (lum < .22) f.dark++;
+    if (yy < .45 && b > r + 15 && b > 140 && lum > .45) f.sky++;
+    if (yy >= .35 && yy < .8 && b > r + 30 && b > g && lum < .7 && lum > .2) f.water++;
+    if (yy >= .6 && r > 180 && g > 150 && b > 100 && b < 200 && r > b + 25 && sat < .4) f.sand++;
+    if (g > r + 8 && g > b + 5 && sat > .2) f.green++;
+    if (r > 190 && g > 150 && b < 110 && sat > .4 && yy < .75) f.yellow++;
+    if ((r > 200 && b > 120 && g < 160 && sat > .3) || (r > 220 && g > 170 && b < 120 && yy > .55)) f.bloom++;
+    if (r > g + 12 && g > b + 8 && lum > .2 && lum < .6 && sat > .2 && sat < .6) f.warm++;
+    if (sat < .12 && lum > .3 && lum < .8) f.gray++;
+  }
+  f.sky /= nTop; f.water /= nMid; f.sand /= nBot; f.green /= n; f.yellow /= n; f.bloom /= n; f.dark /= n; f.warm /= n; f.gray /= n;
+  return f;
+}
+function sceneScores(f, cats) {
+  const c = x => Math.min(1, x);
+  const s = {
+    beach: c(f.sky * .6 + f.water * 1.6 + f.sand * 1.4), mountain: c(f.sky * .7 + f.green * .5) * (f.water > .15 ? .6 : 1),
+    park: c(f.green * 1.6 + f.sky * .25), flower: c(f.bloom * 4 + f.green * .5), tree: c(f.yellow * 3),
+    night: c((f.dark - .35) * 2.5), street: c(f.gray * .8 + f.sky * .2), cafe: c(f.warm * 1.5) * (f.sky > .2 ? .3 : 1),
+    shop: c(f.warm * .7) * (f.sky > .2 ? .3 : 1), hanok: c(f.warm * .5), subway: c(f.gray * .5) * (f.sky > .2 ? .4 : 1),
+    airport: c(f.gray * .4 + f.sky * .2), vending: 0, conv: c(f.gray * .3) * (f.sky > .2 ? .3 : 1), crossing: c(f.gray * .3 + f.sky * .2),
+  };
+  for (const { categoryName: nm, score: p } of cats || []) {
+    const lb = (nm || '').toLowerCase();
+    for (const [id, keys] of Object.entries(LABEL_SCENE)) if (keys.some(k => lb === k || lb.startsWith(k + ',') || lb.includes(k))) s[id] = (s[id] || 0) + p * 3;
+  }
+  return s;
+}
+// 컷이 지금 딸과 얼마나 맞는지(0~1): 전신 크기 비율과 좌우 위치
+function shotFit(m, P) {
+  if (!P) return .5;
+  const B = bodyBox(P, m), T = targetOf(m, P.cx > .5 ? 2 / 3 : 1 / 3);
+  const r = Math.max(.05, B.s / T.s), dx = Math.abs(B.cx - T.cx);
+  let f = 1 / (1 + 1.6 * Math.abs(Math.log(r)) + 2 * dx);
+  if (m.bot === 'feet' && !P.feetIn && r > 1.15) f *= .6;       // 발이 잘릴 만큼 가까우면 전신 컷은 덜 맞음
+  if (m.bot !== 'feet' && P.feetIn && r < .7) f *= .8;          // 멀리 전신이 보이면 반신·클로즈업은 덜 맞음
+  return f;
+}
+function rankShots() {
+  const ent = Object.entries(A.sc).sort((a, b) => b[1] - a[1]);
+  const top = ent[0] ? ent[0][1] : 0, out = new Map();
+  for (const [id, v] of ent) {
+    const sc = SCENES.find(x => x.id === id); if (!sc) continue;
+    const sn = top > 0 ? v / top : 0;
+    if (sn < .35 && out.size >= 4) continue;
+    for (const sid of sc.shots) {
+      const m = SHOTS[sid], fit = shotFit(m, S.P), score = .62 * sn + .38 * fit;
+      const old = out.get(sid);
+      if (!old || old.score < score) out.set(sid, { sc, m, score, fit, sn });
+    }
+  }
+  return [...out.values()].sort((a, b) => b.score - a.score).slice(0, 10);
+}
+function autoTick(t, B) {
+  if (!A.on || t - A.last < 1100) return;
+  A.last = t;
+  if (!A.cls && !A.clsErr) loadClassifier();
+  let cats = null;
+  try {
+    const d = grabFrame(S.P ? bodyBox(S.P, S.shot) : null);
+    const f = colorFeat(d);
+    if (A.cls) { try { cats = A.cls.classify(acv).classifications[0].categories; } catch {} }
+    const now = sceneScores(f, cats);
+    for (const k of Object.keys(now)) A.sc[k] = A.sc[k] == null ? now[k] : A.sc[k] * .55 + now[k] * .45;
+    A.feat = f; A.cats = cats;
+  } catch (e) { return; }
+  A.list = rankShots();
+  if (!A.list.length) return;
+  const best = A.list[0];
+  if (!A.cur) { applyAuto(best, 'first'); return; }
+  // 아빠가 맞추기 시작했거나 직접 넘긴 뒤에는 바꾸지 않음. 그 전에는 2번 연속 1등이 바뀌면 바꿈
+  const busy = A.touched || (S.ev && S.ev.cue && S.ev.cue.st >= 1 && S.ev.cue.k !== 'find');
+  if (busy || best.m === A.cur.m) { A.want = null; A.wantN = 0; markAuto(); return; }
+  if (A.want === best.m) A.wantN++; else { A.want = best.m; A.wantN = 1; }
+  if (A.wantN >= 2) applyAuto(best, 'auto'); else markAuto();
+}
+function applyAuto(e, how) {
+  A.cur = e; A.want = null; A.wantN = 0;
+  S.scene = e.sc; S.shot = e.m;
+  $('#chipA').textContent = `자동 · ${e.sc.name} · ${e.m.name}`;
+  $('#chipB').textContent = e.m.key;
+  $('#lgRed').textContent = `빨간 선: ${LAB[e.m.bot]} 자리`;
+  resetGuide();
+  S.zoomWant = e.m.zoom;
+  if (SIM) { S.zoom = e.m.zoom; markZoom(); } else applyWantedZoom();
+  markAuto(how);
+}
+function markAuto(how) {
+  const el = $('#autoBar'); if (!el || !A.cur) return;
+  const i = A.list.findIndex(x => x.m === A.cur.m), n = A.list.length;
+  $('#abName').textContent = `${A.cur.sc.name} · ${A.cur.m.name}`;
+  $('#abSub').textContent = `${i >= 0 ? i + 1 : 1}/${Math.max(n, 1)} · ${A.touched ? '직접 고름 · 누르면 다시 추천' : '자동 추천 · 좌우로 밀어 바꾸기'}`;
+  if (how) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); if (how !== 'first') buzz(15); }
+}
+function swipeAuto(dir) {
+  if (!A.on || !A.list.length) return;
+  let i = A.list.findIndex(x => x.m === (A.cur && A.cur.m));
+  i = ((i < 0 ? 0 : i) + dir + A.list.length) % A.list.length;
+  A.touched = true; applyAuto(A.list[i], 'swipe');
+}
+function autoStart() {
+  A.on = true; A.cur = null; A.list = []; A.sc = {}; A.touched = false; A.last = 0;
+  document.body.classList.add('auto');
+  $('#chipA').textContent = '자동 · 장면 보는 중'; $('#chipB').textContent = '딸과 배경을 함께 비춰 주세요';
+  loadClassifier();
+}
+function autoStop() { A.on = false; document.body.classList.remove('auto'); }
+$('#abPrev').onclick = e => { e.stopPropagation(); swipeAuto(-1); };
+$('#abNext').onclick = e => { e.stopPropagation(); swipeAuto(1); };
+$('#abMid').onclick = e => { e.stopPropagation(); if (!A.on) return; A.touched = false; A.cur = null; A.last = 0; toast('지금 장면으로 다시 골라요'); };
+// 뷰파인더를 좌우로 빠르게 밀면 다음·이전 컷
+{
+  let sw = null;
+  vf.addEventListener('pointerdown', e => { if (!A.on || e.target.closest('button')) return; sw = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+  vf.addEventListener('pointerup', e => {
+    if (!sw) return;
+    const dx = e.clientX - sw.x, dy = e.clientY - sw.y, dt = performance.now() - sw.t; sw = null;
+    if (Math.abs(dx) > 45 && Math.abs(dx) > 1.6 * Math.abs(dy) && dt < 700) swipeAuto(dx < 0 ? 1 : -1);
+  });
+  vf.addEventListener('pointercancel', () => { sw = null; });
 }
 
 // ───────── 시작 ─────────
