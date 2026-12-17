@@ -830,9 +830,9 @@ function simStart() {
   }
 }
 const SIM_ACT = {
-  back: s => s.d += .35, fwd: s => s.d -= .35, yl: s => s.yaw -= 1.5, yr: s => s.yaw += 1.5,
-  rl: s => s.roll -= 1.5, rr: s => s.roll += 1.5, hd: s => s.h -= .08, hu: s => s.h += .08,
-  pd: s => s.pitch += 2, pu: s => s.pitch -= 2,
+  back: s => s.d += .35, fwd: s => s.d -= .35, yl: s => s.yaw -= 3, yr: s => s.yaw += 3,
+  rl: s => s.roll -= 1.5, rr: s => s.roll += 1.5, hd: s => s.h -= .1, hu: s => s.h += .1,
+  pd: s => s.pitch += 3, pu: s => s.pitch -= 3,
 };
 function simAct(a) {
   if (!S.sim) return;
