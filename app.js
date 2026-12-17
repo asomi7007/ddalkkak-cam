@@ -760,7 +760,7 @@ function simInit() {
   const T = targetOf(S.shot, 1 / 3);
   const frac = T.s * (UNIT.feet - HEAD_Y);                       // 목표 실루엣의 전신 키(화면 높이 비율)
   const dFit = HEIGHT_M / (2 * Math.max(.05, frac) * Math.tan(halfFov()));
-  return { d: Math.min(12, Math.max(2, dFit * 1.6)), x: .55, h: 1.45, pitch: 0, yaw: 0, roll: 4 };
+  return { d: Math.min(12, Math.max(2, dFit * 1.5)), x: .3, h: 1.2, pitch: 8, yaw: 0, roll: 4 };
 }
 function simProj(X, Y, Z) {
   const s = S.sim, yw = s.yaw * DEG, pt = s.pitch * DEG;
