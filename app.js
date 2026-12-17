@@ -746,7 +746,26 @@ if (location.hash.startsWith('#preview')) {
   const sc = SCENES.find(s => s.shots.includes(S.shot.id)) || S.scene; S.scene = sc;
   enterShoot();
   vf.style.backgroundImage = svgUrl(sceneCard({ ...sc, fg: '' }).replace(/<g transform[\s\S]*?<\/g>/, ''));
-  const upd = () => { S.fakeB = bodyBox(P, S.shot); };
+  // #preview-ok: 딸이 실루엣에 딱 맞은 상태, #preview-sheet: 찍은 뒤 사진 확인 화면
+  const fit = location.hash === '#preview-ok' || location.hash === '#preview-sheet';
+  const upd = () => {
+    if (fit) { const T = targetBox(S.shot, null); S.fakeB = { top: T.top, s: T.s, bottom: T.mb, cx: T.cx, visible: true }; }
+    else S.fakeB = bodyBox(P, S.shot);
+  };
   upd(); setInterval(upd, 500);
+  if (location.hash === '#preview-sheet') setTimeout(() => {
+    const w = Math.round(S.cw * 2), h = Math.round(S.ch * 2), c = document.createElement('canvas'); c.width = w; c.height = h;
+    const im = new Image();
+    im.onload = () => {
+      c.getContext('2d').drawImage(im, 0, 0, w, h);
+      c.toBlob(blob => {
+        const url = URL.createObjectURL(blob);
+        S.shots.unshift({ blob, url, name: 'preview.jpg', score: S.ev ? S.ev.score : 90, mode: `${S.scene.name} · ${S.shot.name}`, w, h });
+        const th = $('#thumb'); th.style.backgroundImage = `url(${url})`; th.classList.add('has'); $('#cnt').textContent = S.shots.length;
+        openSheet(0);
+      }, 'image/jpeg', .9);
+    };
+    im.src = 'data:image/svg+xml,' + encodeURIComponent(sceneCard(sc).replace('<svg ', `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice" `));
+  }, 1500);
 }
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
