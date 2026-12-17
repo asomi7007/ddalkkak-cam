@@ -950,6 +950,10 @@ function simDraw() {
   g.restore();
   const p = s.pitch, r = s.roll;
   $('#simRead').textContent = `${phone().short} ${fmtZ(S.zoom)} · 거리 ${s.d.toFixed(1)}m · 폰 높이 ${s.h.toFixed(2)}m · 기울기 ${p > .5 ? '아래 ' : p < -.5 ? '위 ' : ''}${Math.abs(Math.round(p))}° · 수평 ${Math.round(r)}°`;
+  if (A.on && A.simScene) {   // 자동: 샘플 장면과 앱이 본 장면 순위
+    const top = Object.entries(A.sc).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([id, v]) => `${SCENES.find(z => z.id === id).name} ${Math.round(v * 100)}`).join(', ');
+    $('#simRead').textContent += `\n샘플 장면: ${A.simScene.name} · 앱이 본 장면: ${top || '보는 중'}${A.cls ? '' : A.clsErr ? ' (색만)' : ' (모델 받는 중)'}`;
+  }
 }
 function simStart() {
   S.zoom = S.zoomWant ?? S.shot.zoom; markZoom();
@@ -957,7 +961,7 @@ function simStart() {
   const key = S.autoMode ? 'auto/' + A.simScene.id + '/' + S.phone : S.scene.id + '/' + S.shot.id + '/' + S.phone;
   if (!S.sim || S.simKey !== key) {
     S.simKey = key; S.sim = simInit(); S.sim.bg = simBg(S.autoMode ? A.simScene : S.scene); S.simHome = { ...S.sim };
-    toast('아래 버튼이나 화면 끌기로 아빠 폰을 움직여 보세요');
+    toast(S.autoMode ? '아래 버튼으로 아빠 폰을 움직이고, 화면을 좌우로 밀면 다른 컷이 나와요' : '아래 버튼이나 화면 끌기로 아빠 폰을 움직여 보세요');
   }
 }
 // 한 번 누를 때 움직이는 양: 거리는 4%, 방향·기울기는 지금 화각의 5%라서 어느 배율에서도 맞출 자리를 건너뛰지 않아요
