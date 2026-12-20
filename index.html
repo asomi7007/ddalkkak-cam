@@ -254,6 +254,11 @@ body.sim .simbadge{display:inline-block}
 #shotView{display:flex;background:var(--panel);border-radius:25px;padding:3px;margin-top:12px}#shotView button{flex:1;border-radius:24px;font-size:14px;min-height:42px;font-weight:750;color:var(--muted)}#shotView button[aria-pressed=true]{background:#f3f3f5;color:#15161a}#shots .lb{padding-top:10px}.credit{font-size:12px;color:var(--muted);margin-top:16px;text-align:center}
 .hero .eyebrow{color:#ffe898}.hero span:not(.eyebrow){line-height:1.45}#scenes .lb b{letter-spacing:-.03em}
 #strip button{flex:none;border-radius:12px}#strip img{display:block}#strip{flex:none}.seg button:disabled.on{background:#26272f;color:#dfe1e8}.body{scrollbar-width:none}.screen{animation-duration:.18s}#sSet .phoneLine button{min-height:44px}.card img{pointer-events:none}
+#photoTools{margin:12px 0 4px}#photoTools button,.calBtns button{font-size:14px;font-weight:740;border:1px solid #ffffff22;border-radius:22px;background:#25262c;padding:0 16px;min-height:44px}
+#choosePractice{color:var(--gold)}#photoPrivacy{margin:7px 0 0;color:var(--muted);font-size:12px;line-height:1.45}
+#calibrate{margin:auto;padding:18px;border:none;border-radius:22px;width:min(94vw,500px);max-height:94dvh;background:#17181d;color:#fff;text-align:center}#calibrate::backdrop{background:#000c}#calTitle{font-size:20px}#tapHelp{color:var(--gold);font-size:15px;min-height:44px;display:grid;place-items:center;line-height:1.45;margin:6px 0}
+#tapPhoto{display:block;max-width:100%;height:auto;max-height:56dvh;margin:0 auto;border-radius:12px;cursor:crosshair;touch-action:manipulation}
+.calBtns{margin-top:14px;display:flex;gap:6px}.calBtns button{flex:1;padding:0 4px}#useCal{background:var(--gold);color:#111}#useCal:disabled{opacity:.35}
 </style>
 </head>
 <body>
@@ -283,6 +288,12 @@ body.sim .simbadge{display:inline-block}
   <header class="hd"><h1><button id="setBack" class="round" aria-label="선택 화면으로 돌아가기"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 5-7 7 7 7"/></svg></button>촬영 설정</h1></header>
   <div class="body">
     <div id="setPv"></div>
+    <div id="photoTools" hidden>
+      <button id="choosePractice" type="button">내 사진 선택</button>
+      <button id="useSample" type="button" hidden>예시로 돌아가기</button>
+      <input type="file" id="practiceFile" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" hidden>
+      <p id="photoPrivacy">사진은 이 기기에서만 사용하며 서버로 보내지 않아요.</p>
+    </div>
     <div class="phoneLine"><span id="phoneLine"></span><button id="phoneChange">기종 변경</button></div>
     <div class="sec"><h3>줌 배율</h3><div class="seg" id="segZoom"></div><div class="lensInfo" id="lensInfo"></div></div>
     <div class="sec"><h3>사진 비율</h3><div class="seg" id="segAr"></div></div>
@@ -350,6 +361,12 @@ body.sim .simbadge{display:inline-block}
   </footer>
 </section>
 
+<dialog id="calibrate" aria-labelledby="calTitle">
+  <h2 id="calTitle">내 사진으로 연습</h2>
+  <p id="tapHelp" role="status"></p>
+  <canvas id="tapPhoto" aria-label="사진에서 정수리와 기준 부위를 차례로 선택하세요"></canvas>
+  <div class="calBtns"><button id="cancelCal">취소</button><button id="resetCal">다시 지정</button><button id="useCal" disabled>적용</button></div>
+</dialog>
 <dialog id="quick" aria-labelledby="quickTitle">
   <div class="sectionTitle"><h2 id="quickTitle">빠른 설정</h2><button id="dismiss" class="round" aria-label="닫기"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>
   <div class="sec"><h3>줌 배율</h3><div class="seg" id="liveZoom"></div><p id="zoomNote" role="status"></p></div>
@@ -374,6 +391,6 @@ body.sim .simbadge{display:inline-block}
 <div id="toast" role="status"></div>
 <div id="rotate">폰을 세로로 들어 주세요.<br>세로 화면에서 앵글 가이드가 동작해요.</div>
 
-<script type="module" src="app.js?v=21"></script>
+<script type="module" src="app.js?v=22"></script>
 </body>
 </html>
