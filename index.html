@@ -236,9 +236,23 @@ body.sim .simbadge{display:inline-block}
 .hero{background:linear-gradient(95deg,#0c0c17e8 0%,#10101999 33%,#1010190a 71%),url('examples/cover.webp') 50% 27%/cover}
 .hero:after{content:'';position:absolute;right:12%;top:17%;width:24%;height:54%;--corner:linear-gradient(var(--gold),var(--gold));background:var(--corner) top left,var(--corner) top left,var(--corner) top right,var(--corner) top right,var(--corner) bottom left,var(--corner) bottom left,var(--corner) bottom right,var(--corner) bottom right;background-size:15px 2px,2px 15px;background-repeat:no-repeat;opacity:.85}
 #scenes .card{aspect-ratio:1/1.05}#scenes .lb{background:linear-gradient(transparent,#050610e8);text-shadow:0 1px 4px #0007}#scenes .count{font-size:11px}
-.card img{display:block;width:100%;height:100%;object-fit:cover}.example{display:block;position:relative;width:100%;aspect-ratio:1;background:#20222a;overflow:hidden}.example svg{width:100%;height:auto}.example img{position:absolute;inset:0}.showGuide .example img,.example:not(.fallback):has(img) svg{display:none}.showGuide .example:has(img) svg{display:block}.showGuide .example,.example.fallback{aspect-ratio:3/4}
+.card img{display:block;width:100%;height:100%;object-fit:cover}.example{display:block;position:relative;width:100%;aspect-ratio:1;background:#20222a;overflow:hidden;isolation:isolate}
+.example img,.photoGuide{position:absolute;inset:0;width:100%;height:100%}
+.example img[hidden],.photoGuide{display:none}
+:is(.showGuide,#setPv) .example,.example.fallback{aspect-ratio:var(--ratio)}
+.framing{display:none;position:absolute;inset:0;width:100%;height:100%}
+:is(.showGuide,#setPv) .framed .framing{display:block}
+:is(.showGuide,#setPv) .framed img{display:none}
+:is(.showGuide,#setPv) .photoGuide,.fallback .photoGuide{display:block;pointer-events:none;background:#08081238}
+#sShot.showGuide .zb{top:6px;right:6px;background:#101117bb;color:#fff;font-size:12px}
+#guideTip{padding:11px 1px 1px;line-height:1.55;font-size:14px;color:#dedfe4}
+#guideTip div{display:flex;gap:9px;align-items:center}#guideTip div+div{margin-top:4px}
+#guideTip i{width:21px;flex:none;border-top:2px dashed white}#guideTip .red i{border-top:3px dashed #ff5263}
+#guideTip b{color:#fff}#guideTip .red b{color:#ff8491}
+#legend .lr{white-space:normal}#legend .lr i{flex:none}
+@media(max-width:355px){#guideTip{font-size:13px}}
 #shotView{display:flex;background:var(--panel);border-radius:25px;padding:3px;margin-top:12px}#shotView button{flex:1;border-radius:24px;font-size:14px;min-height:42px;font-weight:750;color:var(--muted)}#shotView button[aria-pressed=true]{background:#f3f3f5;color:#15161a}#shots .lb{padding-top:10px}.credit{font-size:12px;color:var(--muted);margin-top:16px;text-align:center}
-#setPv .example{aspect-ratio:3/4}#setPv .example img{object-position:center 35%}.hero .eyebrow{color:#ffe898}.hero span:not(.eyebrow){line-height:1.45}#scenes .lb b{letter-spacing:-.03em}
+.hero .eyebrow{color:#ffe898}.hero span:not(.eyebrow){line-height:1.45}#scenes .lb b{letter-spacing:-.03em}
 #strip button{flex:none;border-radius:12px}#strip img{display:block}#strip{flex:none}.seg button:disabled.on{background:#26272f;color:#dfe1e8}.body{scrollbar-width:none}.screen{animation-duration:.18s}#sSet .phoneLine button{min-height:44px}.card img{pointer-events:none}
 </style>
 </head>
@@ -258,7 +272,11 @@ body.sim .simbadge{display:inline-block}
 </section>
 <section id="sShot" class="screen">
   <header class="hd"><h1><button id="shotBack" class="round" aria-label="장소 다시 고르기"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 5-7 7 7 7"/></svg></button><span id="shotTitle"></span></h1>
-    <div id="shotView" role="group" aria-label="구도 보기 방식"><button aria-pressed="true">예시 사진</button><button aria-pressed="false">실루엣 가이드</button></div><p id="shotTip">마음에 드는 구도를 고르세요. 사진은 AI로 만든 예시예요.</p></header>
+    <div id="shotView" role="group" aria-label="구도 보기 방식"><button aria-pressed="true">예시 사진</button><button aria-pressed="false">실루엣 가이드</button></div><p id="shotTip">마음에 드는 구도를 고르세요. 사진은 AI로 만든 예시예요.</p>
+    <div id="guideTip" hidden>
+      <div><i aria-hidden="true"></i><span><b>흰 실루엣</b>에 딸의 위치와 크기를 맞춰요.</span></div>
+      <div class="red"><i aria-hidden="true"></i><span><b>빨간 점선</b>은 발끝·허리·가슴을 맞출 높이예요.</span></div>
+    </div></header>
   <div class="body"><div class="grid2" id="shots"></div></div>
 </section>
 <section id="sSet" class="screen">
@@ -336,7 +354,7 @@ body.sim .simbadge{display:inline-block}
   <div class="sectionTitle"><h2 id="quickTitle">빠른 설정</h2><button id="dismiss" class="round" aria-label="닫기"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>
   <div class="sec"><h3>줌 배율</h3><div class="seg" id="liveZoom"></div><p id="zoomNote" role="status"></p></div>
   <div class="sec"><h3>촬영 도우미</h3><div class="seg" id="liveOpt"></div></div>
-  <div class="sec"><h3>구도 안내선</h3><div id="legend"><span class="ly"><i></i>노란 선: 현재 자세</span><span class="lw"><i></i>흰 점선: 맞출 자리</span><span class="lr"><i></i><b id="lgRed">빨간 선: 발끝 자리</b></span></div></div>
+  <div class="sec"><h3>구도 안내선</h3><div id="legend"><span class="ly"><i></i>노란 선: 현재 자세</span><span class="lw"><i></i>흰 점선: 맞출 자리</span><span class="lr"><i></i><b id="lgRed">빨간 점선에 발끝을 맞춰요.</b></span></div></div>
   <button id="doneQuick">완료</button>
 </dialog>
 <section id="sheet" role="dialog" aria-label="사진 확인" aria-modal="true">
@@ -356,6 +374,6 @@ body.sim .simbadge{display:inline-block}
 <div id="toast" role="status"></div>
 <div id="rotate">폰을 세로로 들어 주세요.<br>세로 화면에서 앵글 가이드가 동작해요.</div>
 
-<script type="module" src="app.js?v=20"></script>
+<script type="module" src="app.js?v=21"></script>
 </body>
 </html>

@@ -175,16 +175,6 @@ function targetOf(m, side) {
 function sceneCard(sc) {
   return `<svg viewBox="0 0 90 120">${sc.bg()}${silSvg(45, 24, .62, CUT.feet, 'fill="#fff" fill-opacity=".92"')}${sc.fg || ''}</svg>`;
 }
-function shotCard(sc, m, big) {
-  const T = targetOf(m, 2 / 3);
-  const gx = [30, 60].map(x => `<path d="M${x} 0V120"/>`).join('') + [40, 80].map(y => `<path d="M0 ${y}H90"/>`).join('');
-  const bl = T.mb * 120, sw = 26 * T.s * 120;
-  const hz = m.horizon != null ? `<path d="M0 ${m.horizon * 120}H90" stroke="#fff" stroke-width="1.2" stroke-dasharray="3 2"/>` : '';
-  return `<svg viewBox="0 0 90 120">${sc.bg()}<rect width="90" height="120" fill="#000" opacity=".18"/><g stroke="rgba(255,255,255,.45)" stroke-width=".6">${gx}</g>${hz}`
-    + silSvg(T.cx * 90, T.top * 120, T.s * 120, T.cut, `fill="#fff" fill-opacity=".55" stroke="#fff" stroke-width="${big ? 2.4 : 1.8}" stroke-dasharray="${big ? '6 4' : '4 3'}"`)
-    + (m.sil === 'sit' ? sc.fg || '' : '') + (m.fg || '')
-    + `<path d="M${Math.max(2, T.cx * 90 - sw)} ${bl}H${Math.min(88, T.cx * 90 + sw)}" stroke="#ff3b30" stroke-width="1.6" stroke-dasharray="3 2"/></svg>`;
-}
 function svgUrl(svg) { return `url("data:image/svg+xml,${encodeURIComponent(svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice" '))}")`; }
 
 // ───────── DOM ─────────
@@ -281,25 +271,138 @@ function go(id) {
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
   S.screen = id;
   if (id === 'sShot') $('#sShot .body').scrollTop = 0;
-  if (id === 'shoot') { layout(); resetGuide(); $('#lgRed').textContent = `빨간 선: ${LAB[S.shot.bot]} 자리`; }
+  if (id === 'shoot') { layout(); resetGuide(); explainLevel(S.shot); }
 }
 
 // 1단계: 장소
+// 사진 구도 보정용 값(%): 인물의 가로 중심, 머리 위, 기준 부위 높이.
+// 아래 값은 사진 배경만 조정한다. 흰 실루엣과 빨간선은 촬영용 targetOf와 drawTarget으로 그린다.
+const PHOTO_ANCHORS = {
+  'airport-back': [70, 23, 92],
+  'airport-carrier': [52, 22, 90],
+  'airport-ticket': [51, 13, 99],
+  'beach-back': [52, 32, 93],
+  'beach-lakeedge': [22, 50, 85],
+  'beach-sky': [48, 8, 94],
+  'beach-story': [59, 9, 96],
+  'cafe-close': [56, 1, 82],
+  'cafe-prop': [58, 7, 82],
+  'cafe-sit': [54, 15, 69],
+  'cafe-treegap': [51, 14, 85],
+  'cafe-window': [61, 14, 82],
+  'conv-aisle': [56, 9, 72],
+  'conv-bigfood': [57, 9, 98],
+  'conv-fridge': [53, 11, 95],
+  'crossing-back': [48, 20, 97],
+  'crossing-crossfull': [52, 26, 89],
+  'crossing-umbrella': [63, 27, 77],
+  'flower-flowerfg': [55, 8, 68],
+  'flower-flowerlow': [49, 14, 69],
+  'flower-sun30': [56, 4, 89],
+  'flower-wide': [74, 39, 77],
+  'hanok-colonnade': [56, 8, 78],
+  'hanok-corridor': [50, 39, 82],
+  'hanok-doorframe': [51, 38, 87],
+  'hanok-stairsdown': [50, 17, 89],
+  'mountain-back': [78, 31, 91],
+  'mountain-lonetree': [39, 36, 87],
+  'mountain-peak': [82, 36, 85],
+  'mountain-trailback': [51, 45, 90],
+  'night-close': [56, 7, 87],
+  'night-longleg': [52, 20, 96],
+  'night-night': [54, 10, 74],
+  'park-back': [74, 33, 93],
+  'park-longleg': [49, 10, 95],
+  'park-wide': [82, 50, 79],
+  'shop-browse': [74, 13, 90],
+  'shop-close': [55, 3, 80],
+  'shop-window': [43, 8, 79],
+  'street-algi': [48, 19, 78],
+  'street-alley': [39, 10, 95],
+  'street-landmark': [29, 61, 93],
+  'street-longleg': [49, 5, 98],
+  'street-snack': [49, 18, 86],
+  'subway-lookback': [59, 2, 87],
+  'subway-payphone': [56, 10, 78],
+  'subway-pillar': [67, 12, 84],
+  'subway-train': [43, 14, 90],
+  'tree-close': [49, 9, 83],
+  'tree-leaf': [51, 14, 95],
+  'tree-wide': [75, 52, 88],
+  'vending-vendback': [46, 17, 93],
+  'vending-venddrink': [53, 10, 69],
+  'vending-vendfull': [51, 6, 95],
+  'vending-vendreach': [57, 11, 74],
+};
+function initialSide(sc, m) {
+  const x = PHOTO_ANCHORS[sc.id + '-' + m.id]?.[0] ?? 50;
+  return x < 50 ? 1/3 : 2/3;
+}
 function example(sc, m) {
-  return `<span class="example">${shotCard(sc, m)}<img src="examples/${sc.id}-${m.id}.webp" alt="" decoding="async"></span>`;
+  const name = sc.id + '-' + m.id;
+  return `<span class="example" style="--ratio:${arNum()}">
+    <canvas class="framing" aria-hidden="true"></canvas>
+    <img src="examples/${name}.webp" alt="" decoding="async">
+    <canvas class="photoGuide" data-shot="${m.id}" role="img" aria-label="촬영 미리보기 · 빨간 점선: ${LAB[m.bot]} 높이"></canvas>
+  </span>`;
+}
+function renderExample(canvas, sc) {
+  const m = SHOTS[canvas.dataset.shot];
+  const T = targetOf(m, initialSide(sc, m));
+  const H = 864, W = Math.round(H*arNum());
+  canvas.width = W; canvas.height = H;
+  const g = canvas.getContext('2d');
+  const photo = canvas.previousElementSibling;
+  const [x, top, bottom] = PHOTO_ANCHORS[sc.id + '-' + m.id] || [50, 10, 90];
+  // 배경 사진 안에서 기준 부위가 놓인 높이를 목표선에 맞춘다.
+  const size = H*(T.mb-T.top)*100/(bottom-top);
+  const left = T.cx*W - size*x/100;
+  const above = T.top*H - size*top/100;
+  const paint = () => {
+    if (!photo.naturalWidth || !canvas.isConnected) return;
+    const layer = canvas.parentElement.querySelector('.framing');
+    layer.width = W; layer.height = H;
+    const bg = layer.getContext('2d');
+    const w = photo.naturalWidth, h = photo.naturalHeight;
+    // 가이드에 맞춰 사진을 축소할 때에는 가장자리 배경만 늘려 빈틈을 채운다.
+    const cuts = (offset, extent, max) => {
+      const pad = Math.round(max*.07);
+      const a = offset > 0 ? pad : 0, b = offset+size < extent ? max-pad : max;
+      return [[0, Math.min(0,offset)], [a,offset+a*size/max], [b,offset+b*size/max], [max,Math.max(extent,offset+size)]];
+    };
+    const X = cuts(left,W,w), Y = cuts(above,H,h);
+    for (let i=0;i<3;i++) for (let j=0;j<3;j++) {
+      const [sx,dx]=X[i], [sy,dy]=Y[j], [ex,rx]=X[i+1], [ey,ry]=Y[j+1];
+      if (ex<=sx || ey<=sy) continue;
+      bg.drawImage(photo,sx,sy,ex-sx,ey-sy,Math.floor(dx),Math.floor(dy),Math.ceil(rx)-Math.floor(dx),Math.ceil(ry)-Math.floor(dy));
+    }
+    canvas.parentElement.classList.add('framed');
+  };
+  if (photo.complete) paint(); else photo.addEventListener('load',paint,{once:true});
+  const d = Math.max(1.92, W/350);
+  drawGrid(g,W,H,d);
+  drawTarget(g,W,H,d,m,T,false,[T.cx,T.top,T.s],Math.max(d,W/202));
+}
+function renderExamples(root, sc) {
+  for (const canvas of root.querySelectorAll('.photoGuide')) renderExample(canvas, sc);
+}
+function explainLevel(m) {
+  const part = {feet:'발끝을', hips:'허리를', chest:'가슴을'}[m.bot];
+  $('#lgRed').textContent = '빨간 점선에 ' + part + ' 맞춰요.';
 }
 document.addEventListener('error', e => {
   const img = e.target;
   if (!img.matches?.('.example img, #scenes img')) return;
   if (img.closest('#scenes')) img.outerHTML = sceneCard(SCENES[img.closest('button').dataset.i]);
-  else { img.parentElement.classList.add('fallback'); img.remove(); }
+  else { img.parentElement.classList.add('fallback'); img.hidden = true; }
 }, true);
 $('#shotView').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   const guide = b === $('#shotView').lastElementChild;
   $('#sShot').classList.toggle('showGuide', guide);
   for (const item of $('#shotView').children) item.setAttribute('aria-pressed', item === b);
-  $('#shotTip').textContent = guide ? '흰 실루엣에 딸을 맞추고, 빨간 점선까지 담아 보세요.' : '마음에 드는 구도를 고르세요. 사진은 AI로 만든 예시예요.';
+  $('#shotTip').hidden = guide;
+  $('#guideTip').hidden = !guide;
   $('#sShot .body').scrollTop = 0;
 };
 const filters = { '전체': null, '자연': ['park','beach','tree','flower','mountain'], '도심': ['street','night','vending','crossing','hanok'], '실내': ['cafe','subway','conv','shop','airport'] };
@@ -330,6 +433,7 @@ function buildShots() {
   const sc = S.scene;
   $('#shotTitle').textContent = `${sc.name} · 구도 선택`;
   $('#shots').innerHTML = sc.shots.map(id => { const m = SHOTS[id]; return `<button class="card sh${m === S.shot ? ' on' : ''}" data-id="${id}">${example(sc, m)}<span class="zb">${m.zoom}×</span><div class="lb"><b>${m.name}</b><small>폰은 ${m.h}<br>${m.key}</small></div></button>`; }).join('');
+  renderExamples($('#shots'), sc);
 }
 $('#shots').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -355,8 +459,9 @@ function buildSetup() {
     $('#segZoom').onclick = null;
     $('#lensInfo').textContent = '고른 컷의 추천 배율로 자동으로 바꿔요.';
   } else {
-  $('#setPv').innerHTML = `<div class="card">${shotCard(sc, m, true)}</div><div><span style="opacity:.7;font-weight:700">${sc.name}</span><b>${m.name}</b><span class="key">${m.key}</span>`
+  $('#setPv').innerHTML = `<div class="card">${example(sc, m)}</div><div><span style="opacity:.7;font-weight:700">${sc.name}</span><b>${m.name}</b><span class="key">${m.key}</span>`
     + `<div class="tipl"><em>아빠</em> 폰을 ${m.h}로 맞춰요.<br><em>딸</em> ${m.pose}.</div></div>`;
+  renderExamples($('#setPv'), sc);
   if (S.zoomWant == null) S.zoomWant = m.zoom;
   seg($('#segZoom'), phoneZooms(m.zoom).map(z => [z, fmtZ(z), z === m.zoom]), S.zoomWant, v => { S.zoomWant = +v; store.set('zoomWant', S.zoomWant); });
   $('#lensInfo').textContent = lensText(S.zoomWant);
@@ -474,6 +579,7 @@ $('#startBtn').onclick = async () => {
 };
 function enterShoot() {
   const m = S.shot;
+  S.thirdsSide = initialSide(S.scene, m);
   $('#chipA').textContent = `${S.scene.name} · ${m.name}`;
   $('#chipB').textContent = m.key;
   document.body.classList.toggle('auto', S.autoMode);
@@ -879,7 +985,8 @@ function showGauge(m, att, st) {
 }
 
 // ───────── 그리기: 격자, 수평선, 목표 실루엣(흰 점선), 지금 딸(노란 선), 빨간 기준선 ─────────
-function silhouette(cx, top, s, cut, o) {
+// 예시, 설정 미리보기와 실제 촬영이 같은 BODY, 기준점, 길이 및 자르기 규칙을 사용한다.
+function silhouette(ctx, cx, top, s, cut, o) {
   ctx.save();
   ctx.translate(cx, top - HEAD_Y * s); ctx.scale(s, s);
   ctx.beginPath(); ctx.rect(-40, -2, 80, cut + 2); ctx.clip();
@@ -892,14 +999,36 @@ function silhouette(cx, top, s, cut, o) {
   }
   ctx.restore();
 }
-function draw(m, B, T, ev, att, t) {
-  const W = cv.width, H = cv.height, d = S.dpr;
-  ctx.clearRect(0, 0, W, H);
+
+function drawGrid(ctx,W,H,d) {
   if (S.grid) {
     ctx.strokeStyle = 'rgba(255,255,255,.34)'; ctx.lineWidth = 1.3 * d; ctx.beginPath();
     for (const f of [1 / 3, 2 / 3]) { ctx.moveTo(W * f, 0); ctx.lineTo(W * f, H); ctx.moveTo(0, H * f); ctx.lineTo(W, H * f); }
     ctx.stroke();
   }
+}
+function drawTarget(ctx, W, H, d, m, T, ok, pos, labelScale = d) {
+  const [tcx, ttop, ts] = pos;
+  silhouette(ctx, tcx * W, ttop * H, ts * H, T.cut, ok
+    ? { fill: 'rgba(61,220,132,.30)', stroke: '#3ddc84', lw: 5 * d, shadow: 'rgba(61,220,132,.9)', blur: 18 * d }
+    : { fill: 'rgba(255,255,255,.16)', stroke: 'rgba(255,255,255,.95)', lw: 4 * d, dash: [14 * d, 9 * d], shadow: 'rgba(0,0,0,.5)', blur: 8 * d });
+  // 빨간 기준선(발끝·허리·가슴)
+  const by = (ttop + (UNIT[m.bot] - HEAD_Y) * ts) * H, hw = 30 * ts * H;
+  ctx.save();
+  ctx.strokeStyle = ok ? '#3ddc84' : '#ff3b30'; ctx.lineWidth = 3.5 * d; ctx.setLineDash([12 * d, 8 * d]);
+  ctx.beginPath(); ctx.moveTo(Math.max(0, tcx * W - hw), by); ctx.lineTo(Math.min(W, tcx * W + hw), by); ctx.stroke();
+  d = labelScale;
+  ctx.font = `800 ${13 * d}px Pretendard Variable, sans-serif`;
+  const lab = LAB[m.bot], tw = ctx.measureText(lab).width + 14 * d, lx = Math.min(W - tw - 4 * d, tcx * W + hw + 6 * d), ly = Math.min(H - 14 * d, Math.max(14 * d, by));
+  ctx.setLineDash([]); ctx.fillStyle = ok ? '#1ea05a' : '#ff3b30';
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(lx, ly - 12 * d, tw, 24 * d, 12 * d) : ctx.rect(lx, ly - 12 * d, tw, 24 * d); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.fillText(lab, lx + 7 * d, ly + d);
+  ctx.restore();
+}
+function draw(m, B, T, ev, att, t) {
+  const W = cv.width, H = cv.height, d = S.dpr;
+  ctx.clearRect(0, 0, W, H);
+  drawGrid(ctx,W,H,d);
   if (att && S.facing !== 'user') {
     const half = halfFov();
     const hy = .5 - Math.tan(att.down * Math.PI / 180) / (2 * Math.tan(half));
@@ -919,21 +1048,7 @@ function draw(m, B, T, ev, att, t) {
   const k = 14, c = 2 * Math.sqrt(k);
   for (let i = 0; i < 3; i++) { const a = k * (goal[i] - S.D[i]) - c * S.Dv[i]; S.Dv[i] += a * dt; S.D[i] += S.Dv[i] * dt; }
   const ok = ev.ok;
-  const [tcx, ttop, ts] = S.D;
-  silhouette(tcx * W, ttop * H, ts * H, T.cut, ok
-    ? { fill: 'rgba(61,220,132,.30)', stroke: '#3ddc84', lw: 5 * d, shadow: 'rgba(61,220,132,.9)', blur: 18 * d }
-    : { fill: 'rgba(255,255,255,.16)', stroke: 'rgba(255,255,255,.95)', lw: 4 * d, dash: [14 * d, 9 * d], shadow: 'rgba(0,0,0,.5)', blur: 8 * d });
-  // 빨간 기준선(발끝·허리·가슴)
-  const by = (ttop + (UNIT[m.bot] - HEAD_Y) * ts) * H, hw = 30 * ts * H;
-  ctx.save();
-  ctx.strokeStyle = ok ? '#3ddc84' : '#ff3b30'; ctx.lineWidth = 3.5 * d; ctx.setLineDash([12 * d, 8 * d]);
-  ctx.beginPath(); ctx.moveTo(Math.max(0, tcx * W - hw), by); ctx.lineTo(Math.min(W, tcx * W + hw), by); ctx.stroke();
-  ctx.font = `800 ${13 * d}px Pretendard Variable, sans-serif`;
-  const lab = LAB[m.bot], tw = ctx.measureText(lab).width + 14 * d, lx = Math.min(W - tw - 4 * d, tcx * W + hw + 6 * d), ly = Math.min(H - 14 * d, Math.max(14 * d, by));
-  ctx.setLineDash([]); ctx.fillStyle = ok ? '#1ea05a' : '#ff3b30';
-  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(lx, ly - 12 * d, tw, 24 * d, 12 * d) : ctx.rect(lx, ly - 12 * d, tw, 24 * d); ctx.fill();
-  ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.fillText(lab, lx + 7 * d, ly + d);
-  ctx.restore();
+  drawTarget(ctx,W,H,d,m,T,ok,S.D);
   // 카메라에서는 실제 관절 좌표를 표시하고, 연습 모드에서는 가상 인물의 윤곽을 쓴다.
   if (B && S.joints && !SIM && !S.preview) {
     drawWire(S.joints, W, H, d, ok && ev.ok);
@@ -946,7 +1061,7 @@ function draw(m, B, T, ev, att, t) {
     const g = [B.cx, B.top, B.s];
     if (!S.Bs) S.Bs = g.slice();
     for (let i = 0; i < 3; i++) S.Bs[i] += (g[i] - S.Bs[i]) * .25;
-    silhouette(S.Bs[0] * W, S.Bs[1] * H, S.Bs[2] * H, CUT[m.sil], { stroke: '#ffd60a', lw: 4 * d, shadow: 'rgba(0,0,0,.55)', blur: 6 * d });
+    silhouette(ctx, S.Bs[0] * W, S.Bs[1] * H, S.Bs[2] * H, CUT[m.sil], { stroke: '#ffd60a', lw: 4 * d, shadow: 'rgba(0,0,0,.55)', blur: 6 * d });
     // 노란 선의 기준 부위(발끝·허리·가슴)에도 짧은 노란 줄: 이 줄을 빨간 선에 얹으면 돼요
     const yb = (S.Bs[1] + (UNIT[m.bot] - HEAD_Y) * S.Bs[2]) * H, yw = 22 * S.Bs[2] * H;
     ctx.save(); ctx.strokeStyle = '#ffd60a'; ctx.lineWidth = 4 * d; ctx.lineCap = 'round'; ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = 6 * d;
@@ -1086,10 +1201,10 @@ const SIM_LIM = { d: [.5, 16], h: [.15, 2.1], pitch: [-45, 45], yaw: [-35, 35], 
 // 자동 모드 시작 자리: 1배로 조금 떨어져서 딸과 배경이 함께 보이게
 const simAutoHome = () => ({ d: 4.5, x: .3, h: 1.3, pitch: 3, yaw: 0, roll: 3 });
 function simInit() {
-  const T = targetOf(S.shot, 1 / 3);
+  const T = targetOf(S.shot, initialSide(S.scene, S.shot));
   const frac = T.s * (UNIT.feet - HEAD_Y);                       // 목표 실루엣의 전신 키(화면 높이 비율)
   const dFit = HEIGHT_M / (2 * Math.max(.05, frac) * Math.tan(halfFov()));
-  return { d: Math.min(12, Math.max(2, dFit * 1.5)), x: .3, h: 1.2, pitch: 8, yaw: 0, roll: 4 };
+  return { d: Math.min(12, Math.max(2, dFit * 1.5)), x: S.shot.cx === 'thirds' && T.cx < .5 ? -.3 : .3, h: 1.2, pitch: 8, yaw: 0, roll: 4 };
 }
 function simProj(X, Y, Z) {
   const s = S.sim, yw = s.yaw * DEG, pt = s.pitch * DEG;
@@ -1375,7 +1490,7 @@ function applyAuto(e, how) {
   S.scene = e.sc; S.shot = e.m;
   $('#chipA').textContent = `자동 · ${e.sc.name} · ${e.m.name}`;
   $('#chipB').textContent = e.m.key;
-  $('#lgRed').textContent = `빨간 선: ${LAB[e.m.bot]} 자리`;
+  explainLevel(e.m);
   resetGuide();
   S.zoomWant = e.m.zoom;
   if (SIM) { S.zoom = e.m.zoom; markZoom(); } else applyWantedZoom();
