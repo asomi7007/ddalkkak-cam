@@ -1,8 +1,8 @@
 // 앱 화면은 네트워크 우선(업데이트 반영), 라이브러리와 모델은 캐시 우선(빠른 실행)
-const V = 'ddalkkak-v19';
-const SHELL = ['./', 'index.html', 'app.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon.svg'];
+const V = 'ddalkkak-v20';
+const SHELL = ['./', 'index.html', 'app.js?v=20', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon.svg'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
-self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
+self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('ddalkkak-') && k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;

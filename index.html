@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>딸깍 · 앵글 가이드 카메라</title>
 <meta name="description" content="인물의 포즈를 읽고 릴스·스레드 감성 구도로 안내하는 촬영 가이드 카메라">
 <meta name="theme-color" content="#000000">
@@ -23,48 +23,60 @@ svg{display:block}
 .screen.on{display:flex;animation:fin .3s ease-out}
 @keyframes fin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 
-/* 단계 화면 공통 */
-.hd{flex:none;padding:calc(12px + var(--sat)) 18px 10px}
-.hd .brand{display:flex;align-items:center;gap:8px;font-weight:900;font-size:22px;letter-spacing:-.03em}
-.brand i{width:26px;height:26px;border-radius:9px;background:conic-gradient(from 210deg,#ffd60a,#ff7a59,#ff4fa3,#7c6cff,#ffd60a);display:grid;place-items:center}
-.brand i::after{content:"";width:10px;height:10px;border-radius:50%;background:#000;box-shadow:0 0 0 3px #fff inset}
-.steps{display:flex;gap:6px;margin-top:14px}
-.steps span{flex:1;height:30px;border-radius:10px;background:rgba(255,255,255,.08);font-size:13px;font-weight:700;display:grid;place-items:center;opacity:.55}
-.steps span.on{background:#fff;color:#000;opacity:1}
-.steps span.done{opacity:.9;background:rgba(61,220,132,.25)}
-.hd h1{font-size:28px;font-weight:900;letter-spacing:-.03em;margin-top:16px;display:flex;align-items:center;gap:8px}
-.hd h1 button{width:36px;height:36px;border-radius:12px;background:var(--glass2);display:grid;place-items:center;font-size:20px}
-.hd p{font-size:15px;opacity:.7;margin-top:6px;line-height:1.45}
-.body{flex:1;min-height:0;overflow-y:auto;padding:6px 16px calc(24px + var(--sab))}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.card{position:relative;border-radius:22px;overflow:hidden;background:#222;text-align:left;border:3px solid transparent;transition:transform .15s,border-color .2s}
-.card:active{transform:scale(.97)}
-.card.on{border-color:#fff}
-.card svg{width:100%;height:auto}
-.card .lb{position:absolute;left:0;right:0;bottom:0;padding:26px 12px 10px;background:linear-gradient(transparent,rgba(0,0,0,.72))}
-.card .lb b{display:block;font-size:19px;font-weight:900;letter-spacing:-.02em}
-.card .lb small{display:block;font-size:12.5px;font-weight:600;opacity:.85;margin-top:2px;line-height:1.35}
-.card.sh .lb{position:static;padding:8px 10px 10px;background:#1c1c22}
-.card .zb{position:absolute;right:8px;top:8px;background:#fff;color:#111;font-weight:900;font-size:13px;padding:4px 9px;border-radius:999px}
+/* 구도 선택과 설정 */
+:root{--gold:#ffe16a;--muted:#afb2bb;--panel:#1c1d22;--line:#ffffff14;--bg:#0d0e11}
+body{background:#07080a;letter-spacing:-.02em;word-break:keep-all}
+.screen{background:var(--bg);max-width:720px;margin:auto;overflow:hidden}
+button,a{touch-action:manipulation;transition:background .18s,color .18s,transform .16s}
+button:focus-visible,a:focus-visible{outline:3px solid #89dbff;outline-offset:-3px}
+button:active,a:active{transform:scale(.96)}button:disabled{cursor:default}
+.sr{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+.hd{flex:none;padding:calc(12px + var(--sat)) 18px 13px}
+.hd h1,.brand,.brand div,.sectionTitle,.reviewHead{display:flex;align-items:center;gap:10px}
+.brand div{font-size:25px;font-weight:900;gap:7px;letter-spacing:-.06em}
+.brand svg,.eyebrow,.tipl em{color:var(--gold)}
+.brand button svg{color:white}.brand{gap:9px}
+.round,.modeLink{display:grid;place-items:center;border-radius:32px;min-width:44px;height:44px;background:var(--panel);border:1px solid var(--line);color:#f6f6f8}
+.modeLink{padding:0 15px;text-decoration:none;font-size:14px;font-weight:700;margin-left:auto}
+.sim .modeLink{color:var(--gold)}.sim .brand div:after{content:'연습';font-size:12px;border-radius:6px;padding:4px 7px;background:var(--gold);color:#161618;letter-spacing:0}
+.hd h1{font-size:22px;letter-spacing:-.04em;font-weight:800}
+.hd p{font-size:14px;line-height:1.5;color:var(--muted);margin:12px 0 2px}
+.body{flex:1;min-height:0;overflow-y:auto;padding:2px 18px calc(24px + var(--sab));scrollbar-width:thin;scrollbar-color:#ffffff40 transparent}
+.hero{position:relative;isolation:isolate;display:flex;align-items:flex-start;justify-content:center;flex-direction:column;width:100%;border-radius:24px;overflow:hidden;text-align:left;height:clamp(182px,50vw,254px);padding:18px 6%;background:#222337;box-shadow:inset 0 0 0 1px var(--line)}
 
-/* 설정 */
-#setPv{display:grid;grid-template-columns:150px 1fr;gap:14px;align-items:center;margin-bottom:18px}
-#setPv .card{border-color:#fff}
-#setPv b{font-size:22px;font-weight:900;display:block}
-#setPv .key{display:inline-block;margin-top:6px;background:#fff;color:var(--red);font-weight:900;font-size:14px;padding:4px 10px;border-radius:10px}
-.tipl{margin-top:10px;font-size:14px;line-height:1.5;opacity:.9}
-.tipl em{font-style:normal;font-weight:800;color:var(--warn)}
-.sec{margin-top:18px}
-.sec h3{font-size:15px;font-weight:800;opacity:.75;margin-bottom:8px}
-.seg{display:flex;gap:8px;flex-wrap:wrap}
-.seg button{min-width:64px;height:48px;padding:0 14px;border-radius:16px;background:rgba(255,255,255,.1);font-weight:800;font-size:17px;position:relative}
-.seg button.on{background:#fff;color:#000}
-.seg button.rec::after{content:"추천";position:absolute;left:50%;top:-9px;transform:translateX(-50%);background:var(--red);color:#fff;font-size:10px;font-weight:900;padding:1px 6px;border-radius:6px}
-.seg button.rec{box-shadow:0 0 0 3px var(--red)}
-#startBtn{width:100%;height:62px;border-radius:20px;background:#fff;color:#000;font-weight:900;font-size:19px;margin-top:26px}
-#startBtn:disabled{opacity:.6}
-#status{text-align:center;font-size:13px;opacity:.75;margin-top:12px;min-height:18px}
-
+.hero .eyebrow{display:flex;align-items:center;gap:5px;font-size:12px;letter-spacing:.13em;font-weight:800}
+.hero strong{font-size:clamp(27px,7.8vw,38px);letter-spacing:-.048em;font-weight:850;margin:5px 0 4px}
+.hero span:not(.eyebrow){font-size:14px;line-height:1.4;color:#fff;font-weight:530;text-shadow:0 1px 5px #0008}
+.hero b{display:flex;gap:12px;align-items:center;border-radius:30px;background:var(--gold);color:#171510;font-size:14px;padding:10px 16px;margin-top:16px;font-weight:800}
+.sectionTitle,.reviewHead{justify-content:space-between}.sectionTitle{margin:26px 0 12px}.sectionTitle h2{font-size:21px;letter-spacing:-.04em}.sectionTitle span,.reviewHead small{color:var(--muted);font-size:13px}
+#filters{display:flex;gap:7px;margin-bottom:14px}#filters button{font-size:14px;font-weight:650;color:#c7c8cf;min-height:42px;min-width:54px;padding:0 17px;border-radius:24px;background:var(--panel)}#filters [aria-pressed=true]{color:#111;background:#fafafa}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.card{position:relative;overflow:hidden;background:var(--panel);border-radius:18px;text-align:left}
+.card>svg{width:100%;height:auto}.card.on{outline:2px solid var(--gold);outline-offset:-2px}
+#scenes .card{aspect-ratio:1.14}#scenes .card>svg{height:100%;filter:saturate(.9)}
+.card .lb{display:block;padding:12px}.card .lb b{font-size:17px;font-weight:800;display:block;letter-spacing:-.035em}
+.card .lb small{display:block;color:#cbced7;font-size:13px;line-height:1.42;margin-top:4px}
+#scenes .lb{position:absolute;inset:auto 0 0;background:linear-gradient(transparent,#090b10df);padding-top:36px}
+#scenes small{color:#ffffffda;font-weight:530;margin-top:2px}
+.card .zb,.card .count{position:absolute;right:9px;top:9px;padding:4px 8px;border-radius:20px;background:#08091093;backdrop-filter:blur(10px);font-size:12px;font-weight:700}
+.card .zb{background:var(--gold);color:#111;font-size:14px}
+#shots .card{display:flex;flex-direction:column}#shots .card svg{flex:none}
+#setPv{display:grid;grid-template-columns:35% 1fr;align-items:center;gap:14px;background:var(--panel);padding:12px;border-radius:22px;font-size:13px;color:#d5d6dc;line-height:1.4}
+#setPv .card{border-radius:13px}#setPv b{display:block;color:white;font-size:21px;font-weight:850;letter-spacing:-.04em}
+#setPv .key{display:block;color:var(--gold);font-weight:700;font-size:14px;margin-top:3px}
+.tipl{line-height:1.52;margin-top:9px;font-size:13px;overflow-wrap:anywhere}.tipl em{font-weight:780;font-style:normal;margin-right:3px}
+.sec{margin-top:20px}.sec h3{font-size:15px;color:#d6d7de;margin-bottom:10px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{position:relative;flex:auto;padding:0 10px;font-weight:700;font-size:15px;min-width:44px;min-height:46px;background:#23242b;color:#d5d6dc;border-radius:14px;border:1px solid var(--line)}
+.seg button.on{background:var(--gold);color:#151413}.seg button.rec:after{content:'추천';position:absolute;top:-10px;left:50%;transform:translateX(-50%);background:#fff;color:#111;padding:2px 5px;border-radius:10px;font-size:10px;font-weight:800;white-space:nowrap}
+#segZoom button,#liveZoom button{padding:0 5px;min-width:42px;font-size:14px}
+#segOpt button,#liveOpt button{font-size:14px}#segOpt .on,#liveOpt .on{background:#ffe16a1c;color:var(--gold);border-color:#ffe16a55}
+#segOpt button:before,#liveOpt button:before{content:'';display:inline-block;vertical-align:2px;width:6px;height:6px;border-radius:50%;background:#888b95;margin-right:6px}
+#segOpt .on:before,#liveOpt .on:before{background:currentColor}
+.cta{flex:none;padding:10px 18px calc(14px + var(--sab));border-top:1px solid var(--line);background:var(--bg)}
+#startBtn,#doneQuick{width:100%;min-height:54px;border-radius:28px;background:var(--gold);font-weight:800;font-size:18px;color:#121212}
+#startBtn:disabled{opacity:.6}#status:not(:empty),#zoomNote:not(:empty){color:#ffda92;font-size:14px;margin:8px auto 12px;line-height:1.45;text-align:center}
+@media(min-width:570px){.grid2{grid-template-columns:repeat(3,minmax(0,1fr))}#setPv{grid-template-columns:146px 1fr}}
+@media(max-width:360px){.body,.hd,.cta{padding-inline:12px}.hero{padding-left:15px}.hero b{margin-top:10px}#filters button{padding-inline:13px}.card .lb{padding:10px}.card .lb b{font-size:16px}.card .lb small{font-size:12px}#setPv{gap:10px}.seg{gap:5px}}
 /* 촬영 화면 */
 #shoot{background:#000;padding-top:var(--sat)}
 #vfWrap{flex:1;position:relative;min-height:0;display:grid;place-items:center}
@@ -75,13 +87,6 @@ svg{display:block}
 #flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
 #flash.go{animation:flash .35s ease-out}
 @keyframes flash{0%{opacity:.85}100%{opacity:0}}
-#tops{position:absolute;left:10px;right:10px;top:8px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;z-index:2}
-.chip{background:rgba(0,0,0,.5);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-radius:14px;padding:7px 12px;font-weight:800;font-size:15px;text-align:left}
-.chip.off{color:#ffd60a}
-.chip small{display:block;color:#ff6b62;font-size:12.5px;font-weight:800;margin-top:1px}
-#tops .r{display:flex;gap:6px}
-#zoomChip{min-width:58px;text-align:center}
-
 /* 큰 방향 화살표 */
 .edge{position:absolute;opacity:0;transition:opacity .6s;pointer-events:none;filter:drop-shadow(0 3px 10px rgba(0,0,0,.55))}
 .edge.show{opacity:1}
@@ -201,77 +206,93 @@ body.sim .simbadge{display:inline-block}
 #rotate{position:fixed;inset:0;z-index:40;background:#000;display:none;place-items:center;text-align:center;font-size:18px;font-weight:700;padding:30px}
 @media (orientation:landscape) and (max-height:520px){#rotate{display:grid}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important}}
-/* 자동 테마 */
-.card.autoc{outline:2px solid #ffd60a;outline-offset:-2px}
-#autoBar{display:none;position:absolute;left:50%;top:54px;transform:translateX(-50%);z-index:2;align-items:stretch;gap:0;background:rgba(0,0,0,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:16px;max-width:calc(100% - 20px)}
-body.auto #autoBar{display:flex}
-body.auto #vf{touch-action:none}
-#autoBar button{background:none;border:0;color:#fff;font:inherit}
-#abPrev,#abNext{font-size:30px;line-height:1;padding:0 14px;font-weight:300}
-#abMid{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px 4px;min-width:150px}
-#abMid b{font-size:15px;font-weight:800;white-space:nowrap}
-#abMid small{font-size:11px;opacity:.75;white-space:nowrap}
-#autoBar.pop{animation:abpop .5s ease}
-@keyframes abpop{0%{transform:translateX(-50%) scale(.92);background:rgba(255,214,10,.55)}100%{transform:translateX(-50%) scale(1)}}
-.autoOnly{display:none}
-body.auto .autoOnly{display:revert}
+#tops{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:5px 10px;min-height:56px;flex:none}
+#tops .r{display:flex;gap:6px}.chip,#zoomChip,#guideInfo{display:flex;align-items:center;justify-content:center;border-radius:30px;min-width:44px;min-height:44px;font-size:14px;font-weight:700;background:var(--panel);border:1px solid var(--line)}
+#shotChip{min-width:0;text-align:left;padding:0 8px 0 0;background:none;border:0;gap:4px}#shotChip span{min-width:0}#shotChip svg{flex:none}
+#shotChip b,#chipB,#abMid>*{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#shotChip b{font-size:16px}#chipB{font-size:12px;color:var(--muted);margin-top:2px}#muteChip{min-width:52px}#muteChip.off{color:var(--gold)}
+#autoBar{display:none;align-items:center;flex:auto;min-width:0;border-radius:24px;background:var(--panel)}.auto #autoBar{display:flex}.auto #shotChip{min-width:38px;padding:0}.auto #shotChip span,.auto #muteChip{display:none}.auto #vf{touch-action:none}
+#abPrev,#abNext{font-size:26px;width:42px;height:46px;flex:none;color:var(--gold)}#abMid{min-width:0;flex:1;height:46px}#abMid b{font-size:14px}#abMid small{color:var(--muted);font-size:11px;margin-top:2px}
+#autoBar.pop{animation:rec .35s ease}@keyframes rec{from{opacity:.6;transform:scale(.97)}}
+.autoOnly{display:none}body.auto .autoOnly{display:revert}
+#vfWrap{grid-template: minmax(0,1fr) / minmax(0,1fr);overflow:hidden}
+#vf{border-radius:16px}#bottom{padding:3px 12px calc(10px + var(--sab))}
+.guideRow{display:grid;grid-template-columns:54px 1fr 54px;align-items:center;gap:4px}
+#zoomChip{color:var(--gold);font-size:15px;font-variant-numeric:tabular-nums}#guideInfo{justify-self:end;color:#dfdfe2}
+#stage{gap:5px}#stage span{background:none;color:#d3d5da;opacity:.72;font-size:13px;padding:5px 8px}#stage span.now{background:#ffe16a22;color:var(--gold)}#stage span.done{background:none;color:var(--ok)}
+#cue{width:100%;border-radius:18px;background:#18191f;margin:4px auto 0;gap:11px;padding:8px 12px;text-align:left;font-size:clamp(18px,5.1vw,23px);min-height:66px;letter-spacing:-.035em}
+#cue .ic{height:48px;width:48px;background:#ffe16a14;color:var(--gold);border-radius:15px}#cue small{font-size:13px;line-height:1.36;color:#c8cbd3;opacity:1;font-weight:540}
+#cue.ok{background:#12382b;color:#74efb0}#cue.ok .ic{color:#74efb0;background:#3ddc8420}#cue.ok small{color:#cdf3da}
+#row{padding:10px 16px 0}#thumb,#flip{border-radius:50%;background-color:var(--panel);border:1px solid #ffffff29;display:grid;place-items:center}#thumb.has svg{display:none}#thumb.has{border:2px solid white}
+#shutter .core{width:62px;height:62px;box-shadow:inset 0 0 0 1px #0001}#shutter.ok .core{background:#73f6b1;box-shadow:0 0 24px #3ddc8466}body.autoShutter .core:after{content:'자동';font-weight:850;font-size:14px;color:black;line-height:62px}
+#quick{background:var(--panel);border:1px solid var(--line);padding:10px 20px calc(20px + var(--sab));bottom:0;top:auto;width:min(100%,540px);max-width:100%;color:white;margin:auto auto 0;border-radius:28px 28px 0 0;max-height:92dvh}#quick[open]{animation:up .23s ease}#quick::backdrop{background:#0009;backdrop-filter:blur(7px)}#quick .sectionTitle{margin:0}#legend{justify-content:flex-start;gap:10px 15px;font-size:13px}#doneQuick{margin-top:18px}
+#sheet .cardS{width:min(100%,580px);margin:auto auto 0;max-height:96dvh}#sheet .pv img{max-height:min(55dvh,calc(96dvh - 245px - var(--sab)));object-fit:contain}#sheet .acts button{border-radius:30px;min-height:44px}#sheet .acts button.pri,#thumb em{background:var(--gold)}.reviewHead{margin-bottom:12px}.reviewHead b{font-size:19px}#strip img.on{border-color:var(--gold)}
+#simRead{font-size:11px;line-height:1.4;overflow-wrap:anywhere}body.foldPad #simPad{display:none}.foldPad #flip svg{transform:rotate(180deg)}#simPad button{min-width:0;height:38px}#simPad .g{gap:4px}#simPad .grp{min-width:0}#simPad .grp button{font-size:13px}
+@media(max-height:750px){#row{padding-top:4px}#bottom{padding-bottom:calc(4px + var(--sab))}#cue{padding:6px 10px;min-height:58px}#cue .ic{width:42px;height:42px}#simPad button{height:34px}}
+@media(max-width:365px){.guideRow{grid-template-columns:46px 1fr 44px}#stage{gap:0}#stage span{padding:5px;font-size:12px}#abMid small{font-size:10px}#abPrev,#abNext{width:34px}#bottom{padding-inline:7px}#simPad .grp button{font-size:12px}#cue small{font-size:12px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* 예시 사진과 실제 촬영 가이드의 자리를 분리한다. */
+.hero{background:linear-gradient(95deg,#0c0c17e8 0%,#10101999 33%,#1010190a 71%),url('examples/cover.webp') 50% 27%/cover}
+.hero:after{content:'';position:absolute;right:12%;top:17%;width:24%;height:54%;--corner:linear-gradient(var(--gold),var(--gold));background:var(--corner) top left,var(--corner) top left,var(--corner) top right,var(--corner) top right,var(--corner) bottom left,var(--corner) bottom left,var(--corner) bottom right,var(--corner) bottom right;background-size:15px 2px,2px 15px;background-repeat:no-repeat;opacity:.85}
+#scenes .card{aspect-ratio:1/1.05}#scenes .lb{background:linear-gradient(transparent,#050610e8);text-shadow:0 1px 4px #0007}#scenes .count{font-size:11px}
+.card img{display:block;width:100%;height:100%;object-fit:cover}.example{display:block;position:relative;width:100%;aspect-ratio:1;background:#20222a;overflow:hidden}.example svg{width:100%;height:auto}.example img{position:absolute;inset:0}.showGuide .example img,.example:not(.fallback):has(img) svg{display:none}.showGuide .example:has(img) svg{display:block}.showGuide .example,.example.fallback{aspect-ratio:3/4}
+#shotView{display:flex;background:var(--panel);border-radius:25px;padding:3px;margin-top:12px}#shotView button{flex:1;border-radius:24px;font-size:14px;min-height:42px;font-weight:750;color:var(--muted)}#shotView button[aria-pressed=true]{background:#f3f3f5;color:#15161a}#shots .lb{padding-top:10px}.credit{font-size:12px;color:var(--muted);margin-top:16px;text-align:center}
+#setPv .example{aspect-ratio:3/4}#setPv .example img{object-position:center 35%}.hero .eyebrow{color:#ffe898}.hero span:not(.eyebrow){line-height:1.45}#scenes .lb b{letter-spacing:-.03em}
+#strip button{flex:none;border-radius:12px}#strip img{display:block}#strip{flex:none}.seg button:disabled.on{background:#26272f;color:#dfe1e8}.body{scrollbar-width:none}.screen{animation-duration:.18s}#sSet .phoneLine button{min-height:44px}.card img{pointer-events:none}
 </style>
 </head>
 <body>
-<!-- 1단계: 장소 -->
+<!-- 장소와 컷 -->
 <section id="sScene" class="screen">
-  <div class="hd">
-    <div class="brand"><i></i>딸깍<span class="simbadge">시뮬레이션</span><button id="prefBtn" class="gear" aria-label="환경설정">⚙</button></div>
-    <div class="steps"><span class="on">1 장소·컷</span><span>2 카메라 설정</span><span>3 촬영</span></div>
-    <h1>어디서 찍어요?</h1>
-    <p>장소를 고르면 그 장소에서 잘 나오는 컷을 사람 모양으로 보여 드려요.</p>
+  <header class="brand hd"><div><svg aria-hidden="true" viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9V6a3 3 0 013-3h3m6 0h3a3 3 0 013 3v3m0 6v3a3 3 0 01-3 3h-3m-6 0H6a3 3 0 01-3-3v-3"/><circle cx="12" cy="12" r="4.35" fill="currentColor" stroke="none"/></svg>딸깍</div><a class="modeLink" href="?sim">연습 모드</a><button id="prefBtn" class="round" aria-label="환경설정"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.4"/><circle cx="15" cy="17" r="2.4"/></svg></button></header>
+  <div class="body">
+    <h1 class="sr">촬영 방식 선택</h1>
+    <button class="hero" id="autoPick">
+      <span class="eyebrow"><svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3Q9.7 12 17 12Q9.7 13 9 21Q8 13 1 12Q8 12 9 3Z" fill="currentColor" stroke="none"/><path d="M18 2v7m-3.5-3.5h7m-2.5 10v5m-2.5-2.5h5"/></svg> AUTO</span><strong>자동 추천</strong><span>딸과 배경에 어울리는<br>구도를 찾아드려요.</span><b>추천받기 <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></b>
+    </button>
+    <div class="sectionTitle"><h2>장소별 구도</h2><span id="sceneCount" aria-live="polite"></span></div>
+    <div id="filters" role="group" aria-label="장소 필터"></div>
+    <div class="grid2" id="scenes"></div><p class="credit">구도를 설명하기 위해 AI로 만든 예시 사진입니다.</p>
   </div>
-  <div class="body"><div class="grid2" id="scenes"></div></div>
 </section>
-
-<!-- 1-2단계: 컷 -->
 <section id="sShot" class="screen">
-  <div class="hd">
-    <div class="steps"><span class="on">1 장소·컷</span><span>2 카메라 설정</span><span>3 촬영</span></div>
-    <h1><button id="shotBack" aria-label="장소 다시 고르기">‹</button><span id="shotTitle">어떤 컷을 찍을까요?</span></h1>
-    <p>흰 사람 모양이 딸이 서야 할 자리와 크기예요. 빨간 점선은 자르는 위치예요.</p>
-  </div>
+  <header class="hd"><h1><button id="shotBack" class="round" aria-label="장소 다시 고르기"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 5-7 7 7 7"/></svg></button><span id="shotTitle"></span></h1>
+    <div id="shotView" role="group" aria-label="구도 보기 방식"><button aria-pressed="true">예시 사진</button><button aria-pressed="false">실루엣 가이드</button></div><p id="shotTip">마음에 드는 구도를 고르세요. 사진은 AI로 만든 예시예요.</p></header>
   <div class="body"><div class="grid2" id="shots"></div></div>
 </section>
-
-<!-- 2단계: 카메라 설정 -->
 <section id="sSet" class="screen">
-  <div class="hd">
-    <div class="steps"><span class="done">1 장소·컷</span><span class="on">2 카메라 설정</span><span>3 촬영</span></div>
-    <h1><button id="setBack" aria-label="컷 다시 고르기">‹</button>카메라 설정</h1>
-  </div>
+  <header class="hd"><h1><button id="setBack" class="round" aria-label="선택 화면으로 돌아가기"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 5-7 7 7 7"/></svg></button>촬영 설정</h1></header>
   <div class="body">
     <div id="setPv"></div>
-    <div class="phoneLine"><span id="phoneLine"></span><button id="phoneChange">바꾸기</button></div>
+    <div class="phoneLine"><span id="phoneLine"></span><button id="phoneChange">기종 변경</button></div>
     <div class="sec"><h3>줌 배율</h3><div class="seg" id="segZoom"></div><div class="lensInfo" id="lensInfo"></div></div>
-    <div class="sec"><h3>화면 비율</h3><div class="seg" id="segAr"></div></div>
+    <div class="sec"><h3>사진 비율</h3><div class="seg" id="segAr"></div></div>
     <div class="sec"><h3>카메라</h3><div class="seg" id="segCam"></div></div>
-    <div class="sec"><h3>도움 기능</h3><div class="seg" id="segOpt"></div></div>
-    <button id="startBtn">촬영 시작</button>
-    <div id="status"></div>
+    <div class="sec"><h3>촬영 도우미</h3><div class="seg" id="segOpt"></div></div>
   </div>
+  <div class="cta"><div id="status" role="status"></div><button id="startBtn">카메라 열기</button></div>
 </section>
-
 <!-- 환경설정 -->
 <section id="sPref" class="screen">
   <div class="hd">
-    <h1><button id="prefBack" aria-label="돌아가기">‹</button>환경설정</h1>
-    <p>폰 기종을 고르면 그 폰 렌즈의 화각으로 거리 안내와 시뮬레이션을 계산해요. 고른 값은 기억해 둬요.</p>
+    <h1><button id="prefBack" class="round" aria-label="돌아가기"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 5-7 7 7 7"/></svg></button>환경설정</h1>
+    <p>휴대폰의 렌즈 화각에 맞춰 촬영 거리와 연습 화면을 조정해요.</p>
   </div>
   <div class="body">
     <div class="sec"><h3>폰 기종</h3><div class="seg" id="segPhone"></div></div>
     <div class="sec"><h3>이 폰의 렌즈와 화각</h3><table class="lensTbl" id="lensTbl"></table><p class="small" id="lensSrc"></p></div>
-    <div class="sec"><h3>이 폰 브라우저가 알려 준 값</h3><div class="small" id="devInfo"></div></div>
+    <div class="sec"><h3>브라우저가 인식한 기기 정보</h3><div class="small" id="devInfo"></div></div>
   </div>
 </section>
 
 <!-- 3단계: 촬영 -->
 <section id="shoot" class="screen">
+  <header id="tops">
+    <button class="chip" id="shotChip" aria-label="장소 선택으로 돌아가기"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 5-7 7 7 7"/></svg><span><b id="chipA"></b><small id="chipB"></small></span></button>
+    <div id="autoBar"><button id="abPrev" aria-label="이전 추천 컷">‹</button><button id="abMid"><b id="abName">장면 보는 중</b><small id="abSub">딸과 배경을 함께 비춰 주세요</small></button><button id="abNext" aria-label="다음 추천 컷">›</button></div>
+    <div class="r"><button class="chip" id="muteChip" aria-label="무음 켜고 끄기">무음</button><button class="chip" id="setChip" aria-label="촬영 설정"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.4"/><circle cx="15" cy="17" r="2.4"/></svg></button></div>
+  </header>
   <main id="vfWrap">
     <div id="vf">
       <video id="video" playsinline muted autoplay></video>
@@ -283,11 +304,6 @@ body.auto .autoOnly{display:revert}
       <div id="rc"><svg viewBox="0 0 90 90" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"><path d="M20 55a28 28 0 1 1 10 14"/><path d="M14 44l6 12 12-6"/></svg></div>
       <div id="tg"><div class="band"></div><div class="dot"></div></div>
       <div id="cd"></div>
-      <div id="tops">
-        <button class="chip" id="shotChip">‹ <span id="chipA"></span><small id="chipB"></small></button>
-        <div class="r"><button class="chip" id="muteChip" aria-label="무음 켜고 끄기">무음</button><button class="chip" id="zoomChip">1×</button><button class="chip" id="setChip" aria-label="카메라 설정">설정</button></div>
-      </div>
-      <div id="autoBar"><button id="abPrev" aria-label="이전 추천 컷">‹</button><button id="abMid"><b id="abName">장면 보는 중</b><small id="abSub">딸과 배경을 함께 비춰 주세요</small></button><button id="abNext" aria-label="다음 추천 컷">›</button></div>
     </div>
   </main>
   <footer id="bottom">
@@ -302,11 +318,11 @@ body.auto .autoOnly{display:revert}
         <div class="grp"><b>처음 위치<span class="autoOnly"> · 장면</span></b><div><button data-a="reset">다시</button><button class="autoOnly" data-a="scene">장면</button></div></div>
       </div>
     </div>
-    <div id="legend"><span class="ly"><i></i>노란 선: 지금 딸</span><span class="lw"><i></i>흰 점선: 맞출 자리</span><span class="lr"><i></i><b id="lgRed">빨간 선: 발끝 자리</b></span></div>
-    <div id="stage"><span data-s="1">거리</span><span data-s="2">위치</span><span data-s="3">높이·수평</span></div>
-    <div id="cue"><div class="ic"></div><div class="tx"><div id="cueT">카메라 준비 중</div><small id="cueS"></small></div></div>
+    
+    <div class="guideRow"><button id="zoomChip" aria-haspopup="dialog" aria-label="줌 및 빠른 설정">1×</button><div id="stage"><span data-s="1">거리</span><span data-s="2">위치</span><span data-s="3">높이·수평</span></div><button id="guideInfo" aria-label="안내선 설명 및 빠른 설정" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.5"/></svg></button></div>
+    <div id="cue" role="status" aria-atomic="true"><div class="ic"></div><div class="tx"><div id="cueT">카메라 준비 중</div><small id="cueS"></small></div></div>
     <div id="row">
-      <button id="thumb" aria-label="찍은 사진 보기"><em id="cnt">0</em></button>
+      <button id="thumb" aria-label="찍은 사진 보기"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="1.5"/><path d="m4 17 4-4 3 3 5-6 5 6"/></svg><em id="cnt">0</em></button>
       <button id="shutter" aria-label="촬영">
         <svg viewBox="0 0 78 78"><circle cx="39" cy="39" r="36" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="4"/><circle id="ring" cx="39" cy="39" r="36" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-dasharray="226.2" stroke-dashoffset="226.2"/></svg>
         <div class="core"></div>
@@ -316,9 +332,16 @@ body.auto .autoOnly{display:revert}
   </footer>
 </section>
 
-<section id="sheet">
+<dialog id="quick" aria-labelledby="quickTitle">
+  <div class="sectionTitle"><h2 id="quickTitle">빠른 설정</h2><button id="dismiss" class="round" aria-label="닫기"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>
+  <div class="sec"><h3>줌 배율</h3><div class="seg" id="liveZoom"></div><p id="zoomNote" role="status"></p></div>
+  <div class="sec"><h3>촬영 도우미</h3><div class="seg" id="liveOpt"></div></div>
+  <div class="sec"><h3>구도 안내선</h3><div id="legend"><span class="ly"><i></i>노란 선: 현재 자세</span><span class="lw"><i></i>흰 점선: 맞출 자리</span><span class="lr"><i></i><b id="lgRed">빨간 선: 발끝 자리</b></span></div></div>
+  <button id="doneQuick">완료</button>
+</dialog>
+<section id="sheet" role="dialog" aria-label="사진 확인" aria-modal="true">
   <div class="cardS">
-    <div class="grab"></div>
+    <div class="reviewHead"><b>찍은 사진</b><small>보관할 사진은 저장해 주세요.</small></div>
     <div class="pv"><img id="pvImg" alt="찍은 사진"></div>
     <div id="score"></div>
     <div id="strip"></div>
@@ -330,9 +353,9 @@ body.auto .autoOnly{display:revert}
   </div>
 </section>
 
-<div id="toast"></div>
+<div id="toast" role="status"></div>
 <div id="rotate">폰을 세로로 들어 주세요.<br>세로 화면에서 앵글 가이드가 동작해요.</div>
 
-<script type="module" src="app.js?v=19"></script>
+<script type="module" src="app.js?v=20"></script>
 </body>
 </html>
